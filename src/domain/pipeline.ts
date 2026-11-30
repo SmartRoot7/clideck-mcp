@@ -1651,7 +1651,8 @@ async function queueDeepReviewWork(
        ON source.id = pt.source_candidate_id
      WHERE kc.status IN ('deep_review', 'quarantined')
        AND (NOT $2::boolean OR EXISTS (SELECT 1 FROM knowledge_demands demand
-         WHERE demand.id=source.knowledge_demand_id AND demand.status<>'published'))
+         WHERE demand.id=source.knowledge_demand_id AND demand.status<>'published'
+           AND demand.last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'))
        AND kc.deep_review_task_id IS NULL
        AND (
          kc.status = 'deep_review'
@@ -3714,6 +3715,7 @@ async function prepareUrgentDemandSources(client: DatabaseClient, capacity: numb
 async function queueUrgentDemandWork(client: DatabaseClient, capacity: number): Promise<void> {
   // Each work class may prepare a full operator-capacity queue. A backlog in
   // one class must not block another; physical leases still limit all AI runs.
+  // Keep the ready count and refill candidates in the claim's urgent tier.
   const ready = await client.query<{ work_class: string; count: number }>(
     `SELECT CASE task.task_type
         WHEN 'fragment_analysis' THEN 'analysis'
@@ -3722,6 +3724,7 @@ async function queueUrgentDemandWork(client: DatabaseClient, capacity: number): 
       END work_class,count(*)::int count
       FROM pipeline_tasks task JOIN knowledge_demands demand ON demand.id=task.knowledge_demand_id
       WHERE demand.status<>'published'
+        AND demand.last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'
         AND (task.status IN ('claimed','running') OR
           (task.status='queued' AND task.available_at<=now() AND ${claimableExecutionSql('task')}))
         AND task.task_type IN ('fragment_analysis','candidate_verification','candidate_deep_review')
@@ -3732,6 +3735,7 @@ async function queueUrgentDemandWork(client: DatabaseClient, capacity: number): 
       const sources=await client.query<{ id: string }>(
         `SELECT source.id FROM source_candidates source JOIN knowledge_demands demand ON demand.id=source.knowledge_demand_id
           WHERE demand.status<>'published'
+            AND demand.last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'
             AND (source.status IN ('prepared','analyzing','verifying') OR
               ($1='verification' AND source.status IN ('completed','completed_with_exceptions','duplicate','rejected')))
             AND ($1<>'analysis' OR EXISTS (

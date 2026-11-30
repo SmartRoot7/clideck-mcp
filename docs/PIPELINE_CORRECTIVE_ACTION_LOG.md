@@ -6,6 +6,26 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-11-30: Count only actionable demand work during urgent refill
+
+At 09:39 UTC on `ec5364e`, demand `27b14d51` had sat in processing since
+the previous evening. Its latest source run had drained all fragments and
+published 11 candidates, with two candidates waiting for publication repair.
+Production had 41 queued deep reviews and none completed since November 24.
+Of those queued tasks, 32 served published demands and nine served demands
+marked `CONTEXT_REQUIRED`. Eight of the nine were Low reviews, filling the
+Low refill count at the selected capacity of eight. Neither review profile
+had a current circuit entry. Over 45,000 Low candidates were eligible for
+review on other open demands and had no review reservation.
+
+Urgent refill now uses the same demand eligibility as claim ordering for
+both the ready count and source/candidate selection. A demand awaiting
+user context no longer crowds out actionable review, analysis or
+verification. Its tasks retain their existing lower-priority claim path.
+The Node 24 PostgreSQL regression left the context-blocked task queued and
+claimed the newly materialized review. All 37 technical-demand integration
+tests and TypeScript checks passed.
+
 ## 2026-11-26: Keep full release snapshots out of routine publication
 
 Production on `9453829` logged four candidate-verification read timeouts

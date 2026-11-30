@@ -120,6 +120,46 @@ suite('original-question technical learning',()=>{
   await refillTechnicalAnswerWork(db)
   expect((await queuedDrafts()).rows).toHaveLength(1)
  }))
+ it('refills actionable demand review when the existing queue needs user context', () => isolated(async (db, client) => {
+  await client.query('UPDATE pipeline_settings SET max_concurrent_ai_runs=1 WHERE singleton')
+  const blocked = randomUUID()
+  const actionable = randomUUID()
+  const blockedReview = randomUUID()
+  await client.query(`INSERT INTO knowledge_demands
+    (id,demand_key,domain_id,tool_name,question,context,status,last_error_code)
+    VALUES ($1,$3,'network','query_network_knowledge','Blocked review','{}','processing','CONTEXT_REQUIRED'),
+           ($2,$4,'network','query_network_knowledge','Actionable review','{}','processing',NULL)`,
+  [blocked,actionable,sha256(blocked),sha256(actionable)])
+  await client.query(`INSERT INTO pipeline_tasks
+    (id,task_type,stage,status,dedupe_key,knowledge_demand_id,requested_reasoning_effort,payload)
+    VALUES ($1::uuid,'candidate_deep_review','deep_review','queued',$1::uuid::text,$2,'low','{}')`,
+  [blockedReview,blocked])
+  await client.query(`WITH sources AS (
+    INSERT INTO source_candidates (canonical_url,document_type,title,status,discovered_by,knowledge_demand_id)
+    SELECT 'https://example.invalid/' || id,'command_reference','Review fixture','verifying','integration-test',id
+    FROM knowledge_demands WHERE id IN ($1,$2)
+    RETURNING id,knowledge_demand_id
+  ), origins AS (
+    INSERT INTO pipeline_tasks (task_type,stage,status,dedupe_key,source_candidate_id,knowledge_demand_id,payload,completed_at)
+    SELECT 'fragment_analysis','analyze','completed',id::text,id,knowledge_demand_id,'{}',now() FROM sources
+    RETURNING id,knowledge_demand_id
+  ) INSERT INTO knowledge_candidates
+    (pipeline_task_id,stable_key,payload,content_hash,status,dangerous,confidence,quality_score,resolution_code,next_review_at)
+    SELECT id,id::text,'{}','sha256:' || encode(sha256(convert_to(id::text,'UTF8')),'hex'),
+           'deep_review',false,0.8,0.8,'publication_preflight',
+           CASE WHEN knowledge_demand_id=$1 THEN now()-interval '1 day' ELSE now() END
+    FROM origins`, [blocked,actionable])
+
+  const claim = await claimPipelineTask(db,createTestConfig(),'pipeline-executor-01','review-fixture',executionProtocolVersion)
+  expect(claim['task_type']).toBe('candidate_deep_review')
+  const tasks = await client.query(`SELECT id,knowledge_demand_id,status FROM pipeline_tasks
+    WHERE task_type='candidate_deep_review' AND knowledge_demand_id IN ($1,$2)
+    ORDER BY status`, [blocked,actionable])
+  expect(tasks.rows).toEqual([
+    { id:blockedReview,knowledge_demand_id:blocked,status:'queued' },
+    { id:claim['pipeline_task_id'],knowledge_demand_id:actionable,status:'running' },
+  ])
+ }))
  it('honors Pause that arrives during evidence lookup', () => isolated(async (db, client) => {
   await prepareFixture(db, client, question(), context)
   const duringLookup = {
