@@ -26,6 +26,21 @@ The Node 24 PostgreSQL regression left the context-blocked task queued and
 claimed the newly materialized review. All 37 technical-demand integration
 tests and TypeScript checks passed.
 
+The canonical Node 24 deployment of
+`fdea3b6bdeb81559c33e72ef50f0afb728df444f` exited 0 with 452 tests,
+250 evaluations, a verified 15,500,324,475-byte backup, build, migrations,
+grants and production smokes. Services switched at 10:47:58–10:48:25 UTC.
+All four were active with zero automatic restarts. At 10:56:43 UTC,
+all eight executors were fresh with eight valid leases and none expired.
+Three newly scheduled demand deep reviews had completed, three were
+running and eight were queued. The exact Node.js and Hugging Face replays
+still returned their original partial answers and explicit missing context.
+
+The read-only observation restarts at 2026-11-30 10:56:43 UTC on `fdea3b6`.
+Track claim and completion of actionable deep reviews, whether the older
+processing demands advance, leases and full replays. Deployment evidence
+is in `tmp/20261130-context-ready-deploy.log`.
+
 ## 2026-11-26: Keep full release snapshots out of routine publication
 
 Production on `9453829` logged four candidate-verification read timeouts
