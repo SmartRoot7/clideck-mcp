@@ -25,6 +25,22 @@ old and revised queries returned identical ordered rows for two demands
 (14 and 2 rows). All 56 technical-demand and urgent-learning integration
 tests passed on Node 24 and isolated PostgreSQL 16.
 
+The canonical deploy of `6e32f13d644c420400bfadbdedc77a91c25d67b5` passed
+452 tests, the production smokes and backup verification. The backup archive
+was 15,917,698,872 bytes. The worker started at 23:03:51 UTC and the local
+Luna pool resumed after the switch. At 23:10:10 UTC all four services were
+active without automatic restarts. All eight executors were fresh, with
+eight valid leases and none expired. Since the switch, 14 technical drafts
+and one independent review had completed, with no technical scheduling
+timeouts or newly created evidence windows in the first observation slice.
+The Node.js and Hugging Face exact replays remained partial and returned
+the same missing incident context.
+
+The read-only observation restarts at 2026-12-02 23:10:10 UTC on `6e32f13`.
+Track technical scheduling timeouts, new evidence windows, independent
+reviews and full original-question replays. Deployment evidence is in
+`tmp/20261202-technical-span-deploy.log`.
+
 ## 2026-11-30: Count only actionable demand work during urgent refill
 
 At 09:39 UTC on `ec5364e`, demand `27b14d51` had sat in processing since
