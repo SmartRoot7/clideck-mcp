@@ -140,6 +140,7 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
       .filter(evidence => previousCandidate?.provenance?.some(source => source.content_hash===evidence.content_hash && source.url===evidence.canonical_url && evidence.content.replace(/\s+/g,' ').includes(source.evidence_fragment.replace(/\s+/g,' ')))).slice(0,10)
     // Sources may be reused as immutable evidence without stealing reservations or ownership.
     // Old oversized fragments are visited in bounded spans; parent provenance hash is retained.
+    // Skip consumed spans before scoring their full fragment text for relevance.
     const found = await client.query<Record<string, unknown>>(`WITH linked_sources AS (
         SELECT id FROM source_candidates WHERE knowledge_demand_id=$1
         UNION SELECT source_candidate_id FROM knowledge_demand_source_attempts WHERE knowledge_demand_id=$1
@@ -153,14 +154,11 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
         SELECT ref->>'id' AS id, coalesce((ref->>'offset')::int,0) AS span_offset, ref->>'content_hash' AS content_hash
         FROM technical_demand_answers answer CROSS JOIN LATERAL jsonb_array_elements(answer.evidence_refs) ref
         WHERE answer.demand_id=$1 AND answer.question_key=$2 AND answer.feedback_hash=$3 AND answer.policy_version=$4
-      ), ranked AS (
+      ), unseen AS MATERIALIZED (
         SELECT fragment.id, source.id source_id, source.canonical_url, source.source_ref,
           source.source_kind, source.document_type, source.title, source.document_version,
           source.document_date::text, fragment.section_title, fragment.content_hash,
-          span.span_offset, substring(fragment.content FROM span.span_offset+1 FOR widths.span_chars) content,
-          relevance.matches AS term_matches,
-          row_number() OVER (PARTITION BY source.id ORDER BY
-            relevance.matches DESC, fragment.ordinal, span.span_offset) doc_rank
+          fragment.ordinal, fragment.content, widths.span_chars, span.span_offset
         FROM linked_sources linked JOIN source_candidates source ON source.id=linked.id
         JOIN source_artifacts artifact ON artifact.source_candidate_id=source.id
         JOIN source_fragments fragment ON fragment.source_artifact_id=artifact.id
@@ -168,10 +166,19 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
           WHEN octet_length(fragment.content)<=4096 OR octet_length(fragment.content)=char_length(fragment.content) THEN 4096
           ELSE 1024 END AS span_chars) widths
         CROSS JOIN LATERAL generate_series(0,greatest(0,char_length(fragment.content)-1),widths.span_chars) span(span_offset)
-        CROSS JOIN LATERAL (SELECT count(*)::int matches FROM unnest($5::text[]) term
-          WHERE fragment.content ILIKE '%' || term || '%') relevance
         WHERE source.source_kind='official_web' AND source.canonical_url LIKE 'https://%'
           AND NOT EXISTS (SELECT 1 FROM used WHERE used.id=fragment.id::text AND used.span_offset=span.span_offset AND used.content_hash=fragment.content_hash)
+      ), ranked AS (
+        SELECT unseen.id, unseen.source_id, unseen.canonical_url, unseen.source_ref,
+          unseen.source_kind, unseen.document_type, unseen.title, unseen.document_version,
+          unseen.document_date, unseen.section_title, unseen.content_hash,
+          unseen.span_offset, substring(unseen.content FROM unseen.span_offset+1 FOR unseen.span_chars) content,
+          relevance.matches AS term_matches,
+          row_number() OVER (PARTITION BY unseen.source_id ORDER BY
+            relevance.matches DESC, unseen.ordinal, unseen.span_offset) doc_rank
+        FROM unseen
+        CROSS JOIN LATERAL (SELECT count(*)::int matches FROM unnest($5::text[]) term
+          WHERE unseen.content ILIKE '%' || term || '%') relevance
       ) SELECT * FROM ranked ORDER BY doc_rank, term_matches DESC, source_id, id, span_offset LIMIT 16`,
       [demand.id,questionKey,feedbackHash,policyVersion,buildSearchQueries(demand.question).tokens.slice(0,24)])
     if (!found.rows.length) continue

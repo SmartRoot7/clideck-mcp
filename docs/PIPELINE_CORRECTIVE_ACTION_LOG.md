@@ -6,6 +6,25 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-02: Skip consumed spans before ranking technical evidence
+
+On `fdea3b6` around 21:50 UTC, the worker logged nine PostgreSQL `57014`
+timeouts in 35 minutes from the technical answer evidence query. Two drafts
+and two independent reviews completed in that window. All eight executors
+had fresh heartbeats and valid leases. The separate worker restart during
+the morning PostgreSQL package upgrade did not recur.
+
+Read-only plans showed the query evaluating full-fragment keyword relevance
+before excluding consumed spans. One demand had 3,070 linked fragments and
+288 recorded windows. Filtering consumed spans before scoring took 343 ms
+instead of 1,795 ms on that demand, 285 ms instead of 1,162 ms on a second,
+and 129 ms instead of 310 ms on a third. The same source links, span offsets,
+evidence hashes, full-fragment scores and ranking determine the next window.
+With the latest recorded window held out of each read-only comparison, the
+old and revised queries returned identical ordered rows for two demands
+(14 and 2 rows). All 56 technical-demand and urgent-learning integration
+tests passed on Node 24 and isolated PostgreSQL 16.
+
 ## 2026-11-30: Count only actionable demand work during urgent refill
 
 At 09:39 UTC on `ec5364e`, demand `27b14d51` had sat in processing since
