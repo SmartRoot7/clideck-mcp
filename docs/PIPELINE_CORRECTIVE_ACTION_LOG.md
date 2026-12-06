@@ -6,6 +6,25 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-06: Stop resubmitting candidates with unsupported versions
+
+On `6e32f13` at 16:12 UTC the researcher logged 30
+`UNDOCUMENTED_VERSION_CONTEXT` rejections in the preceding 30 minutes.
+Independent review `9f8da86b` for demand `f8604715` exhausted five AI attempts.
+Each attempt resubmitted the same rejected artifact up to six times. The
+review received a partial macOS diagnostic with no public OS version, while
+the private request specified 27.0.1. No leased excerpt documented that
+version. The reviewer instructions did not say how to preserve that omission
+in a repaired candidate, and the bridge returned only generic context feedback.
+
+Draft and review instructions now keep unsupported versions out of published
+context and preserve the specific gap in the private answer. The existing
+validator still rejects unsupported versions. The bridge returns actionable
+feedback and skips transport retries for this deterministic rejection. The
+existing task attempt limit and retries for ambiguous delivery still apply.
+All 11 targeted Node 24 tests passed, including the regressions for version
+validation feedback and identical resubmissions.
+
 ## 2026-12-02: Skip consumed spans before ranking technical evidence
 
 On `fdea3b6` around 21:50 UTC, the worker logged nine PostgreSQL `57014`

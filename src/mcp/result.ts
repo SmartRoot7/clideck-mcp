@@ -93,10 +93,12 @@ export function publicToolError(error: unknown) {
  * upstream model outage. Messages contain no source text or private context. */
 export function technicalArtifactRejection(error:unknown) {
   if (!(error instanceof Error)) return null
-  const code=error.message.split(':',1)[0] ?? ''
+  const [code='',issues='']=error.message.split(':',2)
   const messages:Record<string,string>={
     TECHNICAL_PROVENANCE_NOT_IN_TASK:'Use the leased URL/hash and an exact contiguous source quote; do not paraphrase evidence_fragment.',
-    TECHNICAL_CANDIDATE_INVALID:'Correct the documented candidate context and required record fields using leased evidence.',
+    TECHNICAL_CANDIDATE_INVALID:issues.split(',').includes('UNDOCUMENTED_VERSION_CONTEXT')
+      ? 'Set unsupported candidate OS or component version fields to null. Each retained version needs a matching name and version in documented_components, supported by leased evidence.'
+      : 'Correct the documented candidate context and required record fields using leased evidence.',
     TECHNICAL_QUESTION_KEY_MISMATCH:'Copy the leased question key exactly.',
     TECHNICAL_PRIVATE_CONTEXT_IN_PUBLIC_ANSWER:'Remove private case context from the public candidate.',
     TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER:'Do not approve an unsupported or absent answer.',

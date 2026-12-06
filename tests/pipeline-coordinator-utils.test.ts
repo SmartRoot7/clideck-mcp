@@ -44,4 +44,18 @@ describe('pipeline coordinator reliability helpers', () => {
     })).rejects.toThrow('offline')
     expect(submit).toHaveBeenCalledTimes(6)
   })
+
+  it('does not resubmit a candidate after deterministic validation fails', async () => {
+    const error = new Error('TECHNICAL_CANDIDATE_INVALID: Unsupported version.')
+    const submit = vi.fn().mockRejectedValue(error)
+    const sleep = vi.fn()
+    await expect(retryBridgeArtifactSubmission({
+      submit,
+      isRecorded: vi.fn().mockResolvedValue(false),
+      heartbeat: vi.fn().mockResolvedValue(true),
+      sleep
+    })).rejects.toBe(error)
+    expect(submit).toHaveBeenCalledOnce()
+    expect(sleep).not.toHaveBeenCalled()
+  })
 })

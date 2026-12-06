@@ -65,3 +65,16 @@ it('reports technical citation rejection as finite artifact feedback without lea
  expect(isRetryableCodexPlatformArtifactFailure(result!.content[0]!.text)).toBe(false)
  expect(technicalArtifactRejection(new Error('unexpected storage failure'))).toBeNull()
 })
+
+it('gives reviewers actionable feedback for an unsupported OS version', () => {
+  const candidate = conformanceFixture.candidate
+  const unsupported = {...candidate,context:{...candidate.context,operating_system:'macos',operating_system_version:'27.0.1'}}
+  const bind = (value: typeof candidate) => bindTechnicalCandidate(value,[evidence],'technical-operations.answer.fixture','2026-10-17')
+
+  expect(() => bind(unsupported)).toThrow('TECHNICAL_CANDIDATE_INVALID:UNDOCUMENTED_VERSION_CONTEXT')
+  const rejection = technicalArtifactRejection(new Error('TECHNICAL_CANDIDATE_INVALID:UNDOCUMENTED_VERSION_CONTEXT'))
+  expect(rejection?.content[0]?.text).toContain('version fields to null')
+  expect(bind({...unsupported,context:{...candidate.context,operating_system:'macos'}}).context).toEqual({
+    ...candidate.context,operating_system:'macos'
+  })
+})

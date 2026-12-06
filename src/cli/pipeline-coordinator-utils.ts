@@ -17,6 +17,7 @@ export async function retryBridgeArtifactSubmission(callbacks: {
       return
     } catch (error) {
       if (await callbacks.isRecorded()) return
+      if (error instanceof Error && error.message.startsWith('TECHNICAL_CANDIDATE_INVALID:')) throw error
       const waitMs = retryDelays[attempt]
       if (waitMs === undefined) throw error
       await callbacks.sleep(waitMs)
