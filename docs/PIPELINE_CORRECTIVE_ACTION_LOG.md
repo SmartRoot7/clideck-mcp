@@ -25,6 +25,23 @@ existing task attempt limit and retries for ambiguous delivery still apply.
 All 11 targeted Node 24 tests passed, including the regressions for version
 validation feedback and identical resubmissions.
 
+The canonical Node 24 deploy of `70122c878012cec25559d8d20db6cf7a4c18963d`
+exited successfully after 454 tests, production smokes and verification of
+the 16,560,109,073-byte backup. The four services were active with zero
+automatic restarts. At 17:32:34 UTC, all eight executors had fresh heartbeats,
+seven leases were valid and none had expired. Operator capacity remained
+eight. Since the switch, 97 AI runs completed. The queue advanced through
+diagnosis, fragment analysis, independent candidate review and publication.
+The short slice found no new version validation errors or post-switch
+technical drafts or reviews. A new window for `f8604715` had reached a partial
+review before the switch. The exact Node.js and Hugging Face replays still
+required the same incident evidence and remained partial.
+
+Read-only observation restarts at 2026-12-06 17:32:34 UTC on `70122c8`.
+Track technical draft and review completions, repeated version validation
+errors and complete original-question replays. Deployment evidence is in
+`tmp/20261206-technical-version-deploy.log`.
+
 ## 2026-12-02: Skip consumed spans before ranking technical evidence
 
 On `fdea3b6` around 21:50 UTC, the worker logged nine PostgreSQL `57014`
