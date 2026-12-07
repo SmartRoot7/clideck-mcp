@@ -25,6 +25,21 @@ quote against the same leased fragment. Reviewers preserve gaps without
 approving a null candidate. Server checks for source binding and approval
 remain in force. All 14 targeted Node 24 tests passed.
 
+The canonical Node 24 deploy of `c7103aa688f3aab9b125583f4619d5fed6404d8a`
+passed 457 tests and production smokes. The verified backup was
+16,731,411,276 bytes. At 17:32:22 UTC, all four services were active with
+zero automatic restarts. All eight executors had fresh heartbeats, eight
+valid leases and none expired. Since the switch, 45 AI runs completed.
+The queue advanced through diagnosis, fragment analysis, independent
+technical review and other candidate publications. The first slice
+showed no warnings. The exact Node.js and Hugging Face replays remained
+partial and still required incident evidence.
+
+Read-only observation restarts at 2026-12-07 17:32:22 UTC on `c7103aa`.
+Track rejected submissions per AI attempt, independent reviews, and exact
+original-question closure. Deployment evidence is in
+`tmp/20261207-technical-artifact-deploy.log`.
+
 ## 2026-12-06: Stop resubmitting candidates with unsupported versions
 
 On `6e32f13` at 16:12 UTC the researcher logged 30
