@@ -45,8 +45,12 @@ describe('pipeline coordinator reliability helpers', () => {
     expect(submit).toHaveBeenCalledTimes(6)
   })
 
-  it('does not resubmit a candidate after deterministic validation fails', async () => {
-    const error = new Error('TECHNICAL_CANDIDATE_INVALID: Unsupported version.')
+  it.each([
+    'TECHNICAL_CANDIDATE_INVALID',
+    'TECHNICAL_PROVENANCE_NOT_IN_TASK',
+    'TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER'
+  ])('does not resubmit an artifact after %s', async (code) => {
+    const error = new Error(`${code}: Invalid artifact.`)
     const submit = vi.fn().mockRejectedValue(error)
     const sleep = vi.fn()
     await expect(retryBridgeArtifactSubmission({

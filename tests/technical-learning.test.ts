@@ -66,6 +66,14 @@ it('reports technical citation rejection as finite artifact feedback without lea
  expect(technicalArtifactRejection(new Error('unexpected storage failure'))).toBeNull()
 })
 
+it('gives review feedback when approval has no supported candidate', () => {
+  expect(() => assertTechnicalReviewCoverage(review, {
+    questionKey:key, requiredCapabilities:['inspect-fixture'], requestedContext:{}
+  }, null)).toThrow('TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER')
+  const rejection = technicalArtifactRejection(new Error('TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER'))
+  expect(rejection?.content[0]?.text).toContain('approved=false and candidate=null')
+})
+
 it('gives reviewers actionable feedback for an unsupported OS version', () => {
   const candidate = conformanceFixture.candidate
   const unsupported = {...candidate,context:{...candidate.context,operating_system:'macos',operating_system_version:'27.0.1'}}

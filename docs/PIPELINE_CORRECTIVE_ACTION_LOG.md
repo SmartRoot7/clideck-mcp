@@ -6,6 +6,25 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-07: Return all deterministic technical artifact rejections to the task
+
+On `70122c8` at 16:15 UTC, the 15-minute confirmation found 28
+`TECHNICAL_PROVENANCE_NOT_IN_TASK` and 35
+`TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER` rejections. Review `5f046c22`
+exhausted five AI attempts. Its proposed answer was partial with no candidate.
+Draft `a0c29e87` recorded four failed AI attempts with an unbound citation
+and was on its fifth. The coordinator retried the same artifact up to six
+times per attempt because the December 6 fix recognized only
+`TECHNICAL_CANDIDATE_INVALID` as deterministic.
+
+The coordinator now uses the same set of deterministic rejections as the
+researcher response. It reports those errors to task handling after checking
+for a recorded submission. Transport retries and the existing task attempt
+budget still apply. Drafts and reviewers now check the URL, hash and literal
+quote against the same leased fragment. Reviewers preserve gaps without
+approving a null candidate. Server checks for source binding and approval
+remain in force. All 14 targeted Node 24 tests passed.
+
 ## 2026-12-06: Stop resubmitting candidates with unsupported versions
 
 On `6e32f13` at 16:12 UTC the researcher logged 30

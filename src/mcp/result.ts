@@ -89,25 +89,30 @@ export function publicToolError(error: unknown) {
   }
 }
 
-/** Restricted researcher validation is actionable artifact feedback, not an
- * upstream model outage. Messages contain no source text or private context. */
-export function technicalArtifactRejection(error:unknown) {
-  if (!(error instanceof Error)) return null
-  const [code='',issues='']=error.message.split(':',2)
-  const messages:Record<string,string>={
+const technicalArtifactRejectionMessages:Record<string,string>={
     TECHNICAL_PROVENANCE_NOT_IN_TASK:'Use the leased URL/hash and an exact contiguous source quote; do not paraphrase evidence_fragment.',
-    TECHNICAL_CANDIDATE_INVALID:issues.split(',').includes('UNDOCUMENTED_VERSION_CONTEXT')
-      ? 'Set unsupported candidate OS or component version fields to null. Each retained version needs a matching name and version in documented_components, supported by leased evidence.'
-      : 'Correct the documented candidate context and required record fields using leased evidence.',
+    TECHNICAL_CANDIDATE_INVALID:'Correct the documented candidate context and required record fields using leased evidence.',
     TECHNICAL_QUESTION_KEY_MISMATCH:'Copy the leased question key exactly.',
     TECHNICAL_PRIVATE_CONTEXT_IN_PUBLIC_ANSWER:'Remove private case context from the public candidate.',
-    TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER:'Do not approve an unsupported or absent answer.',
+    TECHNICAL_REVIEW_WITHOUT_SUPPORTED_ANSWER:'Return approved=false and candidate=null when no supported candidate can be supplied. Record coverage and missing context in the review itself.',
     TECHNICAL_REVIEW_INCOMPLETE:'Retain missing capabilities/context; complete requires every leased capability identifier.',
     TECHNICAL_REVIEW_COMPONENT_MISMATCH:'The documented component does not match the requested component.',
     TECHNICAL_REVIEW_OS_MISMATCH:'The documented operating system does not match the request.',
     TECHNICAL_REVIEW_OS_VERSION_MISMATCH:'The documented operating system version does not match the request.',
     TECHNICAL_REVIEW_COMPONENT_VERSION_MISMATCH:'The documented component version does not match the request.',
     TECHNICAL_UNREVIEWED_PUBLICATION:'Publication requires an approved supported candidate.'
-  }
-  return messages[code] ? {isError:true,content:[{type:'text' as const,text:`${code}: ${messages[code]}`}]} : null
+}
+
+export function isTechnicalArtifactRejection(error:unknown):error is Error {
+  return error instanceof Error && Object.hasOwn(technicalArtifactRejectionMessages,error.message.split(':',1)[0] ?? '')
+}
+
+/** Restricted researcher validation returns feedback without source text or private context. */
+export function technicalArtifactRejection(error:unknown) {
+  if (!isTechnicalArtifactRejection(error)) return null
+  const [code='',issues='']=error.message.split(':',2)
+  const message=code==='TECHNICAL_CANDIDATE_INVALID' && issues.split(',').includes('UNDOCUMENTED_VERSION_CONTEXT')
+    ? 'Set unsupported candidate OS or component version fields to null. Each retained version needs a matching name and version in documented_components, supported by leased evidence.'
+    : technicalArtifactRejectionMessages[code]
+  return {isError:true,content:[{type:'text' as const,text:`${code}: ${message}`}]}
 }
