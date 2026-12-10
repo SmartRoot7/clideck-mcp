@@ -24,6 +24,24 @@ source evidence and approval before publishing. All 38 technical-demand
 integration tests passed on Node 24 and isolated PostgreSQL 16, including
 idempotent recovery and an exact repeat that remains partial.
 
+The canonical Node 24 deploy of `ac1476a2652bb6d810581716763bc77a0087bf04`
+passed 458 tests and production smokes. Migration 058 ran against a verified
+17,280,301,212-byte backup. Replacement publication `d1b08db9` succeeded on
+its first attempt. The active revision retains `changes_config` storage and
+`dangerous=true`. The exact replay remained partial and the demand returned
+to `TECHNICAL_EVIDENCE_INCOMPLETE`. The old task remains failed with five
+recorded attempts.
+
+At 23:55:01 UTC, all four services were active with zero automatic restarts.
+All eight executor heartbeats were fresh, seven leases were valid and none
+had expired. Eight AI runs and the recovered publication had completed
+since the switch. The two exact Node.js and Hugging Face replays remained
+partial with the same missing context.
+
+Read-only observation restarts at 2026-12-10 23:55:01 UTC on `ac1476a`.
+Track mechanical publication errors and exact original-question closure.
+Deployment evidence is in `tmp/20261210-technical-risk-deploy.log`.
+
 ## 2026-12-07: Return all deterministic technical artifact rejections to the task
 
 On `70122c8` at 16:15 UTC, the 15-minute confirmation found 28
