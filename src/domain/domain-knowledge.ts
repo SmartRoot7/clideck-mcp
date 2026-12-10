@@ -46,7 +46,7 @@ type DomainKnowledgeRow = {
   rollback_steps: string[]
   limitations: string[]
   dangerous: boolean
-  risk_level: CorePublicKnowledgeRevision['risk_level']
+  risk_level: CorePublicKnowledgeRevision['risk_level'] | 'changes_config'
   confidence: string | number
   quality_score: string | number
   confidence_reason: string
@@ -114,6 +114,8 @@ export async function createDomainKnowledgeRevision(
   if (core.domain_id !== domainId) {
     throw new Error(`DOMAIN_CANDIDATE_PACK_MISMATCH:${domainId}`)
   }
+  // The shared revision table stores this risk under its legacy name.
+  const storedRiskLevel = core.risk_level === 'changes_state' ? 'changes_config' : core.risk_level
 
   // Serialize revision allocation per key without granting UPDATE on item identity.
   await client.query(
@@ -182,7 +184,7 @@ export async function createDomainKnowledgeRevision(
       JSON.stringify(core.rollback),
       JSON.stringify(core.limitations),
       core.dangerous,
-      core.risk_level,
+      storedRiskLevel,
       core.confidence,
       core.quality_score,
       core.last_verified_at
@@ -251,7 +253,7 @@ export async function createDomainKnowledgeRevision(
       JSON.stringify(core.rollback),
       JSON.stringify(core.limitations),
       core.dangerous,
-      core.risk_level,
+      storedRiskLevel,
       core.confidence,
       core.quality_score,
       core.confidence_reason,
@@ -363,7 +365,7 @@ function toCoreRevision(row: DomainKnowledgeRow): CorePublicKnowledgeRevision {
     rollback: row.rollback_steps,
     limitations: row.limitations,
     dangerous: row.dangerous,
-    risk_level: row.risk_level,
+    risk_level: row.risk_level === 'changes_config' ? 'changes_state' : row.risk_level,
     confidence: Number(row.confidence),
     quality_score: Number(row.quality_score),
     confidence_reason: row.confidence_reason,

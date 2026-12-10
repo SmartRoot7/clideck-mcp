@@ -299,7 +299,7 @@ suite('original-question technical learning',()=>{
  it('reuses an existing item and appends immutable revisions with worker permissions',()=>isolated(async(_db,client)=>{
   await client.query('SET LOCAL ROLE clideck_mcp_worker')
   expect((await client.query("SELECT has_table_privilege(current_user,'knowledge_items','UPDATE') allowed")).rows[0].allowed).toBe(false)
-  const candidate={...conformanceFixture.candidate,stable_key:`technical-operations.answer.${randomUUID()}`}
+  const candidate={...conformanceFixture.candidate,stable_key:`technical-operations.answer.${randomUUID()}`,risk_level:'changes_state',dangerous:true}
   const author={createdBy:'researcher',validationLevel:'documentation_reviewed'} as const
   const first=await createDomainKnowledgeRevision(client,'technical-operations',candidate,author)
   expect(await createDomainKnowledgeRevision(client,'technical-operations',candidate,author)).toEqual({...first,created:false})
@@ -310,6 +310,39 @@ suite('original-question technical learning',()=>{
     {revision_number:1,summary:candidate.summary},
     {revision_number:2,summary:'Updated controlled fixture inspection guidance.'},
   ])
+ }))
+ it('recovers a publication blocked by the legacy risk name and keeps a partial replay open',()=>isolated(async(db,client)=>{
+  const {id,q,task}=await fixture(db,client)
+  const proposed=draft(task,false)
+  const candidate=proposed.candidate!
+  const artifact={...proposed,candidate:{...candidate,risk_level:'changes_state',dangerous:true,
+    payload:{...candidate.payload,procedure:[]}}}
+  await client.query('SET LOCAL ROLE clideck_mcp_researcher')
+  await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact})
+  const review=(await client.query("SELECT id FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review'",[id])).rows[0]
+  await submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:await lease(client,review.id),artifact:{...artifact,approved:true}})
+  await client.query('RESET ROLE')
+  const failed=(await client.query(`UPDATE pipeline_tasks
+    SET status='failed',attempts=5,completed_at=now(),failure_code='PIPELINE_MECHANICAL_FAILURE',
+      failure_message='new row violates check constraint "knowledge_revisions_risk_level_check"'
+    WHERE knowledge_demand_id=$1 AND task_type='technical_answer_publication' RETURNING id`,[id])).rows[0]
+  await client.query("UPDATE knowledge_demands SET status='failed',last_error_code='PIPELINE_MECHANICAL_FAILURE' WHERE id=$1",[id])
+  const repair=await readFile(new URL('../migrations/058_technical_publication_risk_recovery.sql',import.meta.url),'utf8')
+  await client.query(repair)
+  await client.query(repair)
+  const publications=(await client.query("SELECT id,status,attempts FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_publication'",[id])).rows
+  expect(publications).toHaveLength(2)
+  expect(publications).toContainEqual({id:failed.id,status:'failed',attempts:5})
+  const retry=publications.find(row=>row.status==='queued')!
+  expect(retry.attempts).toBe(0)
+  const token=await lease(client,retry.id)
+  await client.query('SET LOCAL ROLE clideck_mcp_worker')
+  const result=await publishTechnicalPipelineAnswer(db,retry.id,token)
+  expect(result).toMatchObject({original_question_replayed:false,answer_status:'partial'})
+  expect((await client.query('SELECT risk_level,dangerous FROM knowledge_revisions WHERE id=$1',[result['revision_id']])).rows[0]).toEqual({risk_level:'changes_config',dangerous:true})
+  await client.query('SET LOCAL ROLE clideck_mcp_api')
+  expect(await lookupTechnicalAnswer(db,q,context)).toMatchObject({answer_status:'partial',records:[{risk_level:'changes_state',dangerous:true}]})
+  expect((await getKnowledgeLearningProgress(db,id))?.status).toBe('unresolved')
  }))
  it('serializes the same revision key while allowing an unrelated worker publication',()=>isolated(async(_db,client)=>{
   const candidate={...conformanceFixture.candidate,stable_key:`technical-operations.answer.${randomUUID()}`}

@@ -6,6 +6,24 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-10: Store technical state-change risk under the shared revision name
+
+On `c7103aa`, publication `bfbc1b63` for demand `64c86ea3` exhausted
+five attempts at 21:49 UTC after a successful independent review. The
+database rejected `changes_state` under `knowledge_revisions_risk_level_check`.
+There were 12 such exhausted publication tasks across seven demands. Only
+one was still the latest answer for its demand.
+
+Domain revision persistence now uses `changes_config` for the core
+`changes_state` risk, including revision deduplication. Reads convert it
+back for the domain API. Migration 058 queues one ordinary publication
+attempt for each still-current answer affected by this specific mismatch.
+It checks the completed review and feedback binding and preserves exhausted
+tasks and immutable revisions. The worker revalidates the original binding,
+source evidence and approval before publishing. All 38 technical-demand
+integration tests passed on Node 24 and isolated PostgreSQL 16, including
+idempotent recovery and an exact repeat that remains partial.
+
 ## 2026-12-07: Return all deterministic technical artifact rejections to the task
 
 On `70122c8` at 16:15 UTC, the 15-minute confirmation found 28
