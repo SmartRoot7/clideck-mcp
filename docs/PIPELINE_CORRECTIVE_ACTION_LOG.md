@@ -27,6 +27,22 @@ six-hour sample. All 405 candidate publication tasks completed. The sample
 did not identify the blocking sessions for those timeouts. Track them
 separately from the confirmed deadlock.
 
+The canonical Node 24 deploy of `529e07f44c98dedd2fa81db1395987e996d78088`
+passed 459 tests, 250 evaluations and production smokes. The backup at
+`deploy-20261214T165036Z-529e07f` contained a 17,879,991,457-byte dump.
+The script restored the enabled pool at capacity eight. Health and readiness
+returned 200. All four units were active with zero automatic restarts.
+
+Three claims timed out waiting for the capacity lock at 18:11:16 UTC
+during pool startup. No further claim timeout, partial-replay timeout or
+deadlock appeared through 18:12:10 UTC. All eight heartbeats were fresh,
+five leases valid and none expired. Thirteen new AI runs completed without
+a failed run. Tasks included three diagnoses and a technical draft. Both
+original MCP replays still needed incident evidence and returned partial
+answers under their existing IDs. Read-only observation restarts at
+2026-12-14 18:12:10 UTC. This short sample does not establish long-term
+recovery or resolve the separate timeouts.
+
 ## 2026-12-10: Store technical state-change risk under the shared revision name
 
 On `c7103aa`, publication `bfbc1b63` for demand `64c86ea3` exhausted
