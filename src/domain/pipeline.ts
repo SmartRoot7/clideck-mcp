@@ -4960,6 +4960,8 @@ async function findPipelineLease(
   leaseToken: string,
   skipLocked = false,
 ): Promise<PipelineTaskRow | null> {
+  // Lease writers serialize without blocking a demand's foreign-key check
+  // on the immutable task ID while the scheduler holds the demand row.
   const task = await client.query<PipelineTaskRow>(
     `SELECT
        id,
@@ -4977,7 +4979,7 @@ async function findPipelineLease(
        AND status = 'running'
        AND lease_until > now()
        AND lease_token_hash = $2
-    FOR UPDATE${skipLocked ? ' SKIP LOCKED' : ''}`,
+    FOR NO KEY UPDATE${skipLocked ? ' SKIP LOCKED' : ''}`,
     [taskId, sha256(leaseToken)],
   )
   return task.rows[0] ?? null

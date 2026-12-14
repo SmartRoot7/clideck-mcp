@@ -6,6 +6,27 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-14: Allow demand references during discovery lease updates
+
+PostgreSQL recorded four deadlocks on `ac1476a` between December 13 at
+20:19 UTC and December 14 at 14:16 UTC. The scheduler updated a demand
+while discovery held the task row and needed the demand. PostgreSQL's
+foreign-key check needed a key-share lock on the referenced task, which
+the lease lookup's FOR UPDATE blocked. Two deadlock reports show the
+pipeline_tasks key-share check explicitly.
+
+The lease lookup now uses FOR NO KEY UPDATE. The task ID stays immutable,
+lease writers still exclude each other, and heartbeat SKIP LOCKED and
+token checks remain intact. The two-session PostgreSQL 16 regression
+failed at findPipelineLease with 55P03 before the change. All 27 recovery
+and urgent learning tests passed on Node 24 after it, including rejection
+of the spent token.
+
+Separately, nine partial-replay updates timed out after publication in the
+six-hour sample. All 405 candidate publication tasks completed. The sample
+did not identify the blocking sessions for those timeouts. Track them
+separately from the confirmed deadlock.
+
 ## 2026-12-10: Store technical state-change risk under the shared revision name
 
 On `c7103aa`, publication `bfbc1b63` for demand `64c86ea3` exhausted

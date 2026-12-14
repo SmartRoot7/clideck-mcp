@@ -90,6 +90,28 @@ suite('pipeline incident recovery', () => {
     expect((await database.query('SELECT status,error_code FROM agent_runs WHERE pipeline_task_id=$1',[expired])).rows[0])
       .toMatchObject({status:'failed',error_code:'LEASE_EXPIRED'})
   })
+  it('allows a discovery lease transition during a demand foreign-key check', async () => {
+    const id = await task(1, true)
+    const token = randomUUID()
+    await database.query('UPDATE pipeline_tasks SET lease_token_hash=$2 WHERE id=$1', [id, sha256(token)])
+    const scheduler = await database.connect()
+    const researcher = new pg.Pool({ connectionString: integrationDatabaseUrl,
+      options: '-c role=clideck_mcp_researcher -c lock_timeout=500ms', max: 2 })
+    try {
+      await scheduler.query('BEGIN')
+      await scheduler.query("SELECT pg_advisory_xact_lock(hashtext('clideck-mcp:pipeline-scheduler'))")
+      // PostgreSQL checks knowledge_demands.discovery_task_id under this lock.
+      await scheduler.query('SELECT id FROM pipeline_tasks WHERE id=$1 FOR KEY SHARE', [id])
+      const failure = { pipeline_task_id: id, lease_token: token,
+        failure_code: 'AGENT_ARTIFACT_REJECTED', failure_message: 'Invalid discovery artifact.' }
+      await expect(failPipelineTask(researcher, failure)).resolves.toMatchObject({ status: 'queued', retrying: true })
+      await expect(failPipelineTask(researcher, failure)).rejects.toThrow('PIPELINE_LEASE_INVALID')
+    } finally {
+      await scheduler.query('ROLLBACK')
+      scheduler.release()
+      await researcher.end()
+    }
+  })
   it('recovers free expired tasks while the scheduler and another expired task are locked', async () => {
     const locked = await task()
     const free = await task()
