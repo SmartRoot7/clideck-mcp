@@ -4,6 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { Database } from '../src/db.js'
 import { resolveNetworkContext } from '../src/domain/context.js'
 import { searchKnowledge } from '../src/domain/knowledge.js'
+import { buildSearchQueries } from '../src/domain/search-query.js'
 import { createKnowledgeRevision, publishKnowledgeBatch } from '../src/domain/publication.js'
 import { sha256Label } from '../src/crypto.js'
 import { integrationDatabaseUrl } from './helpers.js'
@@ -13,6 +14,26 @@ const describeIntegration = integrationDatabaseUrl ? describe : describe.skip
 describeIntegration('OpenAI publication search regressions', () => {
   const database = new pg.Pool({ connectionString: integrationDatabaseUrl })
   afterAll(async () => { await database.end() })
+
+  it('keeps prefix matches and cover-density scores with a smaller three-term query', async () => {
+    for (const size of [4, 5, 6, 7, 8]) {
+      const words = ['web', 'ui', 'serial', 'console', 'baud', 'through', 'controller', 'changes'].slice(0, size)
+      const { relaxedTsQuery } = buildSearchQueries(words.join(' '))
+      const triples = words.flatMap((a, i) => words.slice(i + 1).flatMap((b, j) =>
+        words.slice(i + j + 2).map(c => `(${a}:* & ${b}:* & ${c}:*)`)))
+      const documents = Array.from({ length: 2 ** size }, (_, mask) =>
+        words.filter((_, index) => mask & (1 << index)).map(word => word + 'x').join(' '))
+      documents.push('controller web serial web web ui console serial', 'serial console controller serial ui changes baudrate web')
+      const result = await database.query(`SELECT doc FROM unnest($1::text[]) doc
+        CROSS JOIN LATERAL (SELECT to_tsvector('simple', doc) v,
+          to_tsquery('simple', $2) original, to_tsquery('simple', $3) compact) q
+        WHERE (v @@ original) <> (v @@ compact)
+           OR ts_rank_cd(v, original, 32) <> ts_rank_cd(v, compact, 32)`,
+        [documents, triples.join(' | '), relaxedTsQuery])
+      expect(result.rows).toEqual([])
+      if (size === 8) expect(relaxedTsQuery.length).toBeLessThan(triples.join(' | ').length / 2)
+    }
+  })
 
   it('retrieves interface state with provenance wording but excludes incidental recovery checks', async () => {
     const client = await database.connect()

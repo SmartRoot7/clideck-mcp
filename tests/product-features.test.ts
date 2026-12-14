@@ -1664,7 +1664,7 @@ describe('human knowledge search normalization', () => {
       'display:* & interface:* & counters:* & error:*',
     )
     expect(query.relaxedTsQuery).toContain(
-      '(interface:* & counters:* & error:*)',
+      '(display:* | interface:*) & (counters:* & error:*)',
     )
     expect(query.strictTsQuery).not.toContain('17')
   })

@@ -24,24 +24,24 @@ function uniqueTokens(
   )
 }
 
-function relaxedQuery(tokens: string[]): string {
+// Match at least three terms (all for shorter inputs). Split the required
+// count between two halves so PostgreSQL needn't rank 56 expanded triples
+// for every matching document in an eight-term search.
+function relaxedQuery(tokens: string[], required = Math.min(3, tokens.length)): string {
   if (tokens.length === 1) return tokens[0]!
-  const width = tokens.length >= 3 ? 3 : 2
-  const combinations: string[] = []
-  for (let left = 0; left < tokens.length; left += 1) {
-    for (let right = left + 1; right < tokens.length; right += 1) {
-      if (width === 2) {
-        combinations.push(`(${tokens[left]} & ${tokens[right]})`)
-        continue
-      }
-      for (let third = right + 1; third < tokens.length; third += 1) {
-        combinations.push(
-          `(${tokens[left]} & ${tokens[right]} & ${tokens[third]})`,
-        )
-      }
-    }
+  if (required === 1) return `(${tokens.join(' | ')})`
+  if (required === tokens.length) return `(${tokens.join(' & ')})`
+  const middle = Math.floor(tokens.length / 2)
+  const left = tokens.slice(0, middle)
+  const right = tokens.slice(middle)
+  const alternatives: string[] = []
+  for (let n = Math.max(0, required - right.length); n <= Math.min(required, left.length); n++) {
+    const parts = []
+    if (n > 0) parts.push(relaxedQuery(left, n))
+    if (n < required) parts.push(relaxedQuery(right, required - n))
+    alternatives.push(`(${parts.join(' & ')})`)
   }
-  return combinations.join(' | ')
+  return `(${alternatives.join(' | ')})`
 }
 
 export function buildSearchQueries(

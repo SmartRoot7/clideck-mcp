@@ -6,6 +6,29 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-14: Reduce full-text search work during original-question replay
+
+Between 18:12 and 22:50 UTC on `529e07f`, all 253 candidate publications
+completed, but 13 attempts timed out in post-publication reconciliation.
+Eight stacks ended on the partial replay update and five on the failure
+update. PostgreSQL also logged abandoned worker searches starting with
+`WITH ranked AS MATERIALIZED`. Demands `691c5cf4` and `ed9aa254` retained
+`DEMAND_REPLAY_FAILED`. No recurrence of the earlier deadlock was observed.
+
+Read-only production EXPLAIN ANALYZE on the two original broad searches
+measured 10.95 and 16.66 seconds against the 10-second client deadline.
+Eight terms expanded into 56 triples for both index matching and ranking.
+Splitting the required match count across two halves reduced the same
+searches to 4.48 and 7.73 seconds in individual measurements. The change
+keeps the three-term threshold, prefix semantics, rank weights, source and
+applicability filters, candidate limits and deadlines. It does not establish
+the cause of concurrent replay ledger write delays.
+
+The new size regression failed on the expanded query. All 75 focused tests
+passed on Node 24 and isolated PostgreSQL 16 after the change. PostgreSQL
+returned identical matches and cover-density scores across all subsets of
+four through eight terms and samples with repeated and overlapping terms.
+
 ## 2026-12-14: Allow demand references during discovery lease updates
 
 PostgreSQL recorded four deadlocks on `ac1476a` between December 13 at
