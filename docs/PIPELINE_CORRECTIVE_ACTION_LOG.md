@@ -35,6 +35,24 @@ probe hit the ten-second statement timeout. Migration 059 supports an ordered
 lookup of the latest target completion. The isolated 41,609-source fixture
 used an index-only scan for 1,800 absent targets in 1.18 ms.
 
+The canonical Node 24 deployment of `8ac64643aacd2a2c315d6ef6f5654b9b2aac5aa4`
+passed 465 tests, 250 evaluations and production smokes. Backup
+`deploy-20261215T110745Z-8ac6464` contained an 18,018,387,394-byte dump.
+Migration 059 applied. The production read-only target lookup used the
+index for 1,436 network questions in 20.34 ms overall.
+
+At 12:29:43 UTC both probes returned 200, all four units were active with
+zero restarts, all eight executor heartbeats were fresh and seven leases
+were valid with none expired. Capacity and settings version remained 8.
+By 12:29:53 UTC 17 AI runs had completed without a failed run. Work included
+diagnosis, fragment analysis and deep review. Both original technical
+replays remained partial and needed context. The syslog completion timestamp
+changed during deployment but its replay predates the switch, so it is not
+evidence of a new closure. The 1,669 queued demand searches still had legacy
+payloads. Monitor newly scheduled attempts separately. Restart read-only
+observation at 2026-12-15 12:29:53 UTC. This short sample does not establish
+sustained recovery or verify the three-attempt sequence in production.
+
 ## 2026-12-14: Reduce full-text search work during original-question replay
 
 Between 18:12 and 22:50 UTC on `529e07f`, all 253 candidate publications
