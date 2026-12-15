@@ -6,6 +6,35 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-15 — Bound empty discovery retries for each user request
+
+At 10:53 UTC on `3b93dbd`, 2,833 searches in six hours yielded 1,021
+questions with repeated searches and no inserted source, reused fragment
+or reopened candidate. No complete replay closed a question. There were
+143 partial technical publications. Exact Node.js and Hugging Face replays
+remained partial with concrete missing incident evidence. The follow-up
+found 1,386 demands with six consecutive misses over seven days, including
+149 with no URLs or preflight rejections and 322 with only rejected URLs.
+All 219 recent candidate publications completed. Four subsequent partial
+replay updates timed out. The cause of those write delays remains unproven.
+
+Discovery marked a shared topic exhausted after three searches, but each
+individual request became eligible again after 15 or 30 minutes. Scheduling
+intentionally ignores shared exhaustion so one question cannot block another.
+Record the demand count on new discovery tasks and apply the existing three
+attempt rule to consecutive misses for the same request. Leave it unresolved
+with `DISCOVERY_EXHAUSTED`. A repeated request or feedback resets eligibility.
+A newer completed target source can trigger network reuse. Technical synthesis
+still checks unseen linked spans independently. Pre-deployment tasks lack a
+request count and do not consume the new sequence.
+
+Two regressions reproduced an unwanted fourth search. All 62 focused tests
+passed with Node 24 and PostgreSQL 16, including an in-flight repeat, evidence
+progress and preservation of CONTEXT_REQUIRED. A read-only unindexed target
+probe hit the ten-second statement timeout. Migration 059 supports an ordered
+lookup of the latest target completion. The isolated 41,609-source fixture
+used an index-only scan for 1,800 absent targets in 1.18 ms.
+
 ## 2026-12-14: Reduce full-text search work during original-question replay
 
 Between 18:12 and 22:50 UTC on `529e07f`, all 253 candidate publications

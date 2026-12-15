@@ -7,7 +7,7 @@ import {
   getKnowledgeLearningProgress, queueUnknownKnowledgeDemand,
   recoverUnqueuedKnowledgeDemands, reportKnowledgeGap
 } from '../src/domain/mcp-observability.js'
-import { claimPipelineTask, ensurePipelineWork } from '../src/domain/pipeline.js'
+import { claimPipelineTask, ensurePipelineWork, submitSourceDiscovery } from '../src/domain/pipeline.js'
 import { demandDiagnosisAgentArtifactSchema, replayDemandCoverage } from '../src/domain/demand-intelligence.js'
 import { resolveNetworkContext } from '../src/domain/context.js'
 import { createTestConfig, integrationDatabaseUrl } from './helpers.js'
@@ -284,6 +284,63 @@ suite('urgent learning reliability', () => {
           AND payload->'fragments' @> jsonb_build_array(jsonb_build_object('id',$2::text))`,[id,relevantId])).rows[0]!.payload
       expect(payload.fragments[0]).toMatchObject({id:relevantId,prior_candidate_keys:keys})
       expect(payload.fragments.length).toBeLessThanOrEqual(16)
+    })
+  })
+  it.each(['repeat','evidence','in-flight repeat','context required','progress'])('bounds empty discovery per demand with %s', async (resume) => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('DELETE FROM pipeline_model_circuits')
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input={question:question(),context:{vendor:randomUUID(),operating_system:'IOS XE'}}
+      const id=await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed' WHERE id=$1",[id])
+      for (let i=0;i<3;i++) {
+        await client.query("UPDATE knowledge_demands SET next_retry_at=now() WHERE id=$1",[id])
+        const claim=await claimPipelineTask(db,config,'luna-1','test:discovery',executionProtocolVersion)
+        expect(claim['task_type']).toBe('source_discovery')
+        expect(claim['payload']).toMatchObject({knowledge_demand:{question:input.question}})
+        if (i===2 && resume==='in-flight repeat') {
+          expect(await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})).toBe(id)
+        }
+        if (i===2 && resume==='context required') {
+          await client.query("UPDATE knowledge_demands SET status='unresolved',last_error_code='CONTEXT_REQUIRED' WHERE id=$1",[id])
+        }
+        if (i===2 && resume==='progress') {
+          await client.query(`UPDATE pipeline_tasks SET result=result || '{"reused_fragments":1}'::jsonb
+            WHERE knowledge_demand_id=$1 AND status='completed'`,[id])
+        }
+        await submitSourceDiscovery(db,{
+          pipeline_task_id:String(claim['pipeline_task_id']),lease_token:String(claim['lease_token']),
+          sources:[],rejection_reason:'No distinct relevant official document found.'
+        },'luna-1')
+      }
+      await client.query("UPDATE knowledge_demands SET next_retry_at=now()-interval '1 hour' WHERE id=$1",[id])
+      await ensurePipelineWork(db)
+      const state=async()=> (await client.query('SELECT status,last_error_code FROM knowledge_demands WHERE id=$1',[id])).rows[0]
+      if (resume==='context required') {
+        expect(await state()).toEqual({status:'unresolved',last_error_code:'CONTEXT_REQUIRED'})
+        return
+      }
+      if (resume==='in-flight repeat' || resume==='progress') {
+        expect((await state()).status).toBe('discovering')
+        return
+      }
+      expect(await state()).toEqual({status:'unresolved',last_error_code:'DISCOVERY_EXHAUSTED'})
+      if (resume==='repeat') {
+        expect(await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})).toBe(id)
+      } else {
+        const source=(await client.query(`INSERT INTO source_candidates(coverage_target_id,canonical_url,document_type,title,status,discovered_by)
+          SELECT coverage_target_id,$2,'command_reference','MACsec','completed','test' FROM knowledge_demands WHERE id=$1 RETURNING id`,
+          [id,'https://www.cisco.com/'+randomUUID()])).rows[0]
+        const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
+          VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,sha256Label(randomUUID())])).rows[0]
+        await client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status)
+          VALUES ($1,0,$2,$3,'analyzed')`,[artifact.id,input.question,sha256Label(randomUUID())])
+      }
+      await ensurePipelineWork(db)
+      expect((await state()).status).toBe(resume==='repeat'?'discovering':'processing')
     })
   })
   it('starts a ready user question despite an exhausted topic with a future eligibility date', async () => {

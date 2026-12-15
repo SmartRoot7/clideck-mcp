@@ -2535,12 +2535,13 @@ async function queueDemandDiscoveryWork(
     priority: number
     domain_id: string
     focused_technical_discovery: boolean
+    demand_count: number
   }>(
     `SELECT
        (demand.domain_id='technical-operations' AND EXISTS(SELECT 1 FROM technical_demand_answers answer
          WHERE answer.demand_id=demand.id AND answer.status IN ('published','unresolved')
            AND answer.answer_status<>'complete' AND cardinality(answer.next_searches)>0)) AS focused_technical_discovery,
-       demand.domain_id, demand.id,
+       demand.domain_id, demand.id, demand.demand_count,
        demand.question,
        demand.tool_name,
        demand.context,
@@ -2562,7 +2563,15 @@ async function queueDemandDiscoveryWork(
        AND demand.last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'
        AND demand.diagnosis_status = 'completed'
        -- A topic's historical exhaustion must not block a ready user request.
-       -- Demand-specific retry dates and live leases still prevent retry loops.
+       -- Intake clears this demand's exhaustion on a repeat or feedback.
+       -- Technical synthesis independently checks for new linked fragments.
+       AND (demand.last_error_code IS DISTINCT FROM 'DISCOVERY_EXHAUSTED'
+         OR (demand.domain_id='network' AND demand.next_retry_at < (
+           SELECT fresh.updated_at FROM source_candidates fresh
+           WHERE fresh.coverage_target_id = demand.coverage_target_id
+             AND fresh.status IN ('completed','completed_with_exceptions')
+           ORDER BY fresh.updated_at DESC LIMIT 1
+         )))
        AND demand.next_retry_at <= now()
        AND NOT EXISTS (
          SELECT 1
@@ -2700,6 +2709,7 @@ async function queueDemandDiscoveryWork(
     queueClass: 'demand',
     payload: {
       focused_technical_discovery: row.focused_technical_discovery,
+      demand_count: row.demand_count,
       coverage_target: {
         id: row.coverage_target_id,
         vendor_slug: row.vendor_slug,
@@ -5566,6 +5576,21 @@ export async function submitSourceDiscovery(
       )
     }
     if (task.knowledge_demand_id) {
+      // Apply the existing three-search exhaustion rule to consecutive misses
+      // on this request only. Never inherit another topic member's history.
+      const requestCount = task.payload['demand_count'] ?? null
+      const exhausted = requestCount !== null && usefulSourceIds.length === 0 && (await client.query(
+        `SELECT 1 FROM (
+           SELECT result, payload FROM pipeline_tasks
+           WHERE knowledge_demand_id=$1 AND task_type='source_discovery' AND status='completed'
+           ORDER BY completed_at DESC LIMIT 2
+         ) recent
+         HAVING count(*)=2 AND count(result)=2 AND bool_and(
+           payload @> jsonb_build_object('demand_count', $2::int)
+           AND result @> '{"inserted_sources":0,"reused_fragments":0,"reopened_candidates":0}'
+         )`,
+        [task.knowledge_demand_id, requestCount],
+      )).rows.length > 0
       await client.query(
         `UPDATE knowledge_demands
             SET status = CASE
@@ -5576,11 +5601,14 @@ export async function submitSourceDiscovery(
                 source_candidate_id = coalesce($2, $3),
                 discovery_task_id = NULL,
                 last_error_code = CASE
+                  WHEN $5 AND demand_count=$6 THEN 'DISCOVERY_EXHAUSTED'
                   WHEN $2::uuid IS NULL AND $3::uuid IS NULL
                   THEN 'OFFICIAL_SOURCE_NOT_FOUND'
                   ELSE NULL
                 END,
                 next_retry_at = CASE
+                  -- For exhausted discovery this is the evidence cutoff.
+                  WHEN $5 OR demand_count<>$6 THEN now()
                   WHEN $2::uuid IS NULL AND $3::uuid IS NULL
                   THEN now() + CASE WHEN $4
                     THEN interval '30 minutes'
@@ -5590,41 +5618,34 @@ export async function submitSourceDiscovery(
                 END,
                 last_seen_at = now()
           WHERE id = $1
-            AND status <> 'published'`,
+            AND status <> 'published'
+            AND last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'`,
         [
           task.knowledge_demand_id,
           insertedIds[0] ?? null,
           reused.sourceIds[0] ?? null,
           transientPreflightFailure,
+          exhausted,
+          requestCount,
         ],
       )
       if (usefulSourceIds.length === 0) {
         await client.query(
           `UPDATE demand_topics topic
               SET state = CASE
-                    WHEN (
-                      SELECT count(*) FROM pipeline_tasks prior
-                       WHERE prior.knowledge_demand_id = $1
-                         AND prior.task_type = 'source_discovery'
-                         AND prior.status = 'completed'
-                    ) >= 2 THEN 'exhausted'
+                    WHEN $2 THEN 'exhausted'
                     ELSE 'cooldown'
                   END,
                   priority_score = greatest(0, priority_score * 0.8),
                   next_eligible_at = CASE
-                    WHEN (
-                      SELECT count(*) FROM pipeline_tasks prior
-                       WHERE prior.knowledge_demand_id = $1
-                         AND prior.task_type = 'source_discovery'
-                         AND prior.status = 'completed'
-                    ) >= 2 THEN now() + interval '7 days'
+                    WHEN $2 THEN now() + interval '7 days'
                     ELSE now() + interval '15 minutes'
                   END,
                   updated_at = now()
              FROM knowledge_demand_topic_memberships membership
             WHERE membership.knowledge_demand_id = $1
               AND membership.demand_topic_id = topic.id`,
-          [task.knowledge_demand_id],
+          [task.knowledge_demand_id, exhausted],
         )
       } else {
         await client.query(
