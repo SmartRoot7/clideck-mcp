@@ -29,6 +29,24 @@ passed on Node 24 and isolated PostgreSQL 16 after the change. PostgreSQL
 returned identical matches and cover-density scores across all subsets of
 four through eight terms and samples with repeated and overlapping terms.
 
+The canonical Node 24 deploy of `3b93dbd208f8aa9205bf55dde59109a46a2443ca`
+passed 460 tests, 250 evaluations and production smokes. Backup
+`deploy-20261214T225625Z-3b93dbd` contained a 17,914,430,314-byte dump.
+At 00:19:33 UTC on December 15, health and readiness returned 200, all
+four units were active with zero automatic restarts and all eight executor
+heartbeats were fresh at capacity eight. Seven leases were valid and none
+expired. There were 51 completed AI runs and no failed runs since startup.
+Demand work included diagnosis, fragment analysis, review and publication.
+
+Read-only replay using the deployed code and original stored contexts
+returned unknown for both affected questions. The serial-console search
+took 5.09 seconds. The first WipeGo replay still timed out. Its next two
+searches took 7.95 and 7.37 seconds, the latter under the normal 10-second
+deadline. Neither question was closed. Exact Node.js and Hugging Face MCP
+replays remained partial and needed incident details. Restart read-only
+observation at 2026-12-15 00:19:33 UTC. Track slow searches and replay
+writes separately. This short check does not establish sustained recovery.
+
 ## 2026-12-14: Allow demand references during discovery lease updates
 
 PostgreSQL recorded four deadlocks on `ac1476a` between December 13 at
