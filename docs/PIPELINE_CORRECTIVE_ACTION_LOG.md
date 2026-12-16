@@ -6,6 +6,30 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-16 — Remember every reused artifact for each demand and source
+
+At 22:54 UTC on `d51d527` all eight executors were fresh. Six hours
+produced 196 technical evidence windows, 117 partial publications and
+no complete original-question replay. The same five sampled sources
+from 16:51 still had no new analysis. The queue held 70 sources with
+ready fragments and no live work, up from 24. In a two-hour sample,
+fragment `39c6c948` for demand `72b2a746` appeared in 175 tasks under one
+run and hash, exhausted its ten attempts 14 times and yielded no candidates.
+
+Source `6bfaf730` has two artifact hashes and `1e7455c5` has four.
+Duplicate reuse stored only the first selected hash per demand and
+source. Replacing it made earlier versions eligible again and reset
+their fragment attempts. Migration 060 keeps the existing hash and key.
+The scheduler and duplicate submission now exclude every previously
+selected artifact for this demand. A batch records all selected hashes.
+Previously overwritten history cannot be inferred safely, so a version
+missing from the ledger may receive one more bounded pass.
+
+Before the fix the PostgreSQL regression selected two old versions along
+with the newly added one. After the fix only the new version qualified,
+then none did. All 64 focused integration tests and the Node 24 TypeScript
+check passed.
+
 ## 2026-12-16 — Preserve exhausted reviews when reusing unchanged evidence
 
 At 04:54 UTC on `8ac6464` all eight executors were fresh, with no expired

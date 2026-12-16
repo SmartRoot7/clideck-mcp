@@ -286,6 +286,54 @@ suite('urgent learning reliability', () => {
       expect(payload.fragments.length).toBeLessThanOrEqual(16)
     })
   })
+  it('remembers every selected artifact across repeated reuse of a versioned source', async () => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input={question:question(),context:{vendor:randomUUID(),operating_system:'IOS XE'}}
+      const id=await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed' WHERE id=$1",[id])
+      const source=(await client.query(`INSERT INTO source_candidates(coverage_target_id,canonical_url,document_type,title,status,discovered_by)
+        SELECT coverage_target_id,$2,'command_reference','MACsec','completed','test' FROM knowledge_demands WHERE id=$1 RETURNING id`,
+        [id,'https://www.cisco.com/'+randomUUID()])).rows[0]
+      const addVersion=async()=>{
+        const hash=sha256Label(randomUUID())
+        const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
+          VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,hash])).rows[0]
+        await client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status,attempts)
+          VALUES ($1,0,$2,$3,'failed',10)`,[artifact.id,input.question,sha256Label(input.question)])
+        return hash
+      }
+      const original=await addVersion()
+      await client.query(`INSERT INTO knowledge_demand_source_attempts(knowledge_demand_id,source_candidate_id,source_content_hash,fragment_count)
+        VALUES ($1,$2,$3,1)`,[id,source.id,original])
+      const first=await addVersion()
+      const second=await addVersion()
+      const reused=async()=>{
+        await ensurePipelineWork(db)
+        const rows=await client.query(`SELECT a.content_hash FROM source_fragments f JOIN source_artifacts a ON a.id=f.source_artifact_id
+          WHERE a.source_candidate_id=$1 AND f.attempts<10`,[source.id])
+        return rows.rows.map(row=>row.content_hash).sort()
+      }
+      const finish=async()=>{
+        await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1 AND status='queued'",[id])
+        await client.query("DELETE FROM active_source_slots WHERE source_candidate_id=$1",[source.id])
+        await client.query(`UPDATE source_fragments SET status='failed',reservation_task_id=NULL,attempts=10
+          WHERE source_artifact_id IN (SELECT id FROM source_artifacts WHERE source_candidate_id=$1)`,[source.id])
+        await client.query("UPDATE source_candidates SET status='completed_with_exceptions' WHERE id=$1",[source.id])
+        await client.query("UPDATE knowledge_demands SET status='queued',next_retry_at=now() WHERE id=$1",[id])
+      }
+      expect(await reused()).toEqual([first,second].sort())
+      await finish()
+      const changed=await addVersion()
+      expect(await reused()).toEqual([changed])
+      await finish()
+      expect(await reused()).toEqual([])
+      expect((await client.query("SELECT status FROM knowledge_demands WHERE id=$1",[id])).rows[0].status).toBe('discovering')
+    })
+  })
   it('reuses the fragment without restarting exhausted reviews of unchanged non-operational payloads', async () => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")

@@ -2639,7 +2639,8 @@ async function queueDemandDiscoveryWork(
         )
         AND (
           attempt.knowledge_demand_id IS NULL
-          OR attempt.source_content_hash IS DISTINCT FROM artifact.content_hash
+          OR (attempt.source_content_hash IS DISTINCT FROM artifact.content_hash
+              AND artifact.content_hash <> ALL(attempt.other_content_hashes))
         )
         AND fragment.status IN (
           'analyzed',
@@ -5292,7 +5293,8 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
        )
        AND (
          attempt.knowledge_demand_id IS NULL
-         OR attempt.source_content_hash IS DISTINCT FROM artifact.content_hash
+         OR (attempt.source_content_hash IS DISTINCT FROM artifact.content_hash
+             AND artifact.content_hash <> ALL(attempt.other_content_hashes))
        )
        AND fragment.status IN (
          'analyzed',
@@ -5386,25 +5388,31 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
   )
   const candidateCount = reopened.rows[0]?.count ?? 0
   for (const sourceId of sourceIds) {
-    const sourceFragmentCount = fragments.rows.filter(
+    const selected = fragments.rows.filter(
       (fragment) => fragment.source_candidate_id === sourceId,
-    ).length
-    const sourceContentHash = fragments.rows.find(
-      (fragment) => fragment.source_candidate_id === sourceId,
-    )!.source_content_hash
+    )
+    // Only selected artifacts consumed a reuse attempt. Remember every
+    // distinct version in this batch without suppressing unseen versions.
+    const [sourceContentHash, ...otherHashes] = new Set(
+      selected.map((fragment) => fragment.source_content_hash),
+    )
     await client.query(
       `INSERT INTO knowledge_demand_source_attempts (
          knowledge_demand_id,
          source_candidate_id,
          source_content_hash,
+         other_content_hashes,
          fragment_count,
          candidate_count,
          attempted_at
        )
-       VALUES ($1, $2, $3, $4, $5, now())
+       VALUES ($1, $2, $3, $4, $5, $6, now())
        ON CONFLICT (knowledge_demand_id, source_candidate_id)
        DO UPDATE SET
          source_content_hash = excluded.source_content_hash,
+         other_content_hashes = knowledge_demand_source_attempts.other_content_hashes
+           || knowledge_demand_source_attempts.source_content_hash
+           || excluded.other_content_hashes,
          fragment_count = excluded.fragment_count,
          candidate_count = excluded.candidate_count,
          attempted_at = excluded.attempted_at`,
@@ -5412,7 +5420,8 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
         knowledgeDemandId,
         sourceId,
         sourceContentHash,
-        sourceFragmentCount,
+        otherHashes,
+        selected.length,
         candidateCount,
       ],
     )
