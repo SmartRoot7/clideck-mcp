@@ -286,6 +286,45 @@ suite('urgent learning reliability', () => {
       expect(payload.fragments.length).toBeLessThanOrEqual(16)
     })
   })
+  it('reuses the fragment without restarting exhausted reviews of unchanged non-operational payloads', async () => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input={question:question(),context:{vendor:randomUUID(),operating_system:'IOS XE'}}
+      const id=await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed' WHERE id=$1",[id])
+      const source=(await client.query(`INSERT INTO source_candidates(coverage_target_id,canonical_url,document_type,title,status,discovered_by)
+        SELECT coverage_target_id,$2,'command_reference','MACsec','completed','test' FROM knowledge_demands WHERE id=$1 RETURNING id`,
+        [id,'https://www.cisco.com/'+randomUUID()])).rows[0]
+      const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
+        VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,sha256Label(randomUUID())])).rows[0]
+      const hash=sha256Label(input.question)
+      const fragment=(await client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status)
+        VALUES ($1,0,$2,$3,'analyzed') RETURNING id`,[artifact.id,input.question,hash])).rows[0]
+      const origin=(await client.query(`INSERT INTO pipeline_tasks(task_type,stage,dedupe_key,status,source_candidate_id)
+        VALUES ('fragment_analysis','analyze',$1,'completed',$2) RETURNING id`,[randomUUID(),source.id])).rows[0]
+      for (const variant of ['exhausted','changed','command','procedure','first']) {
+        const payload={provenance:[{content_hash:variant==='changed'?sha256Label('old'):hash}],
+          command:variant==='command'?'show macsec interface':null,
+          procedure:variant==='procedure'?['Inspect the MACsec interface status.']:[]}
+        await client.query(`INSERT INTO knowledge_candidates(pipeline_task_id,source_fragment_id,stable_key,payload,content_hash,
+          status,dangerous,confidence,quality_score,resolution_attempts,resolution_reason)
+          VALUES ($1,$2,$3,$4,$5,'rejected',false,.95,.95,$6,'prior finding')`,
+          [origin.id,fragment.id,variant,payload,sha256Label(randomUUID()),variant==='first'?0:2])
+      }
+      await ensurePipelineWork(db)
+      const rows=await client.query(`SELECT stable_key,status,resolution_attempts,resolution_reason FROM knowledge_candidates
+        WHERE source_fragment_id=$1 ORDER BY stable_key`,[fragment.id])
+      expect(rows.rows.filter(row=>row.status==='rejected')).toEqual([
+        {stable_key:'exhausted',status:'rejected',resolution_attempts:2,resolution_reason:'prior finding'}
+      ])
+      expect(rows.rows.filter(row=>row.status==='deep_review').map(row=>row.stable_key)).toEqual(['changed','command','first','procedure'])
+      expect((await client.query(`SELECT fragment_count,candidate_count FROM knowledge_demand_source_attempts
+        WHERE knowledge_demand_id=$1 AND source_candidate_id=$2`,[id,source.id])).rows).toEqual([{fragment_count:1,candidate_count:4}])
+    })
+  })
   it.each(['repeat','evidence','in-flight repeat','context required','progress'])('bounds empty discovery per demand with %s', async (resume) => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")

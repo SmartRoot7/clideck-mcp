@@ -5367,6 +5367,18 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
               updated_at = now()
         WHERE source_fragment_id = ANY($1::uuid[])
           AND status = 'rejected'
+          -- A new question can reuse the fragment, but does not repair a
+          -- NETWORK_CONTENT_REQUIRED failure after both review passes.
+          AND NOT (
+            resolution_attempts >= 2
+            AND coalesce(payload->>'command', '') = ''
+            AND coalesce(payload->'procedure', '[]'::jsonb) = '[]'::jsonb
+            AND EXISTS (
+              SELECT 1 FROM source_fragments evidence
+              WHERE evidence.id = knowledge_candidates.source_fragment_id
+                AND evidence.content_hash = knowledge_candidates.payload #>> '{provenance,0,content_hash}'
+            )
+          )
         RETURNING id
      )
      SELECT count(*)::int AS count FROM candidates`,
@@ -6275,8 +6287,7 @@ export function getDeterministicPublicationPreflightDisposition(
     if (!packValidation.valid) {
       return {
         decision: 'deep_review',
-        finding:
-          'Deterministic publication preflight rejected the Domain Pack payload.',
+        finding: `Deterministic publication preflight rejected the Domain Pack payload. ${packValidation.issues.map(issue => issue.message).join(' ')}`,
       }
     }
     enforceCoreCandidatePolicy(

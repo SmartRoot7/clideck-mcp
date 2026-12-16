@@ -268,7 +268,7 @@ describe('knowledge safety classification', () => {
       getDeterministicPublicationPreflightDisposition(candidate),
     ).toMatchObject({
       decision: 'deep_review',
-      finding: expect.stringContaining('Domain Pack')
+      finding: expect.stringContaining('A network record requires a command or procedure.')
     })
   })
 })

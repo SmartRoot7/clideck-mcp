@@ -6,6 +6,31 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-16 — Preserve exhausted reviews when reusing unchanged evidence
+
+At 04:54 UTC on `8ac6464` all eight executors were fresh, with no expired
+leases. No original question closed in six hours. There were 40 technical
+evidence windows and 30 partial publications. The two exact technical
+replays still needed incident context. In a 30-minute confirmation sample
+431 deep reviews for demand `c5695e8f` rejected 1,724 candidates and verified
+none. All 100 sampled medium-pass rechecks had two attempts, a matching
+fragment hash, no command or procedure and a Domain Pack rejection. Some
+had over 90 prior rejections. Seven partial replay write timeouts also
+recurred while all 218 recent candidate publications completed. These
+timeouts remain a separate observation.
+
+Duplicate source reuse reset every rejected candidate to zero attempts
+for each new demand. The network pack requires a command or procedure
+regardless of the question. Preserve the rejection after both passes
+when this requirement still fails and the primary evidence hash matches.
+Continue reanalyzing the fragment, allow changed evidence and other
+eligible candidates, and pass the precise pack validation finding to the
+reviewer. Existing work and immutable records are untouched.
+
+Before the change the PostgreSQL fixture reopened the exhausted candidate.
+Afterward it kept the prior finding and reused the fragment with the four
+eligible controls. All 117 focused tests and Node 24 type checks passed.
+
 ## 2026-12-15 — Bound empty discovery retries for each user request
 
 At 10:53 UTC on `3b93dbd`, 2,833 searches in six hours yielded 1,021
