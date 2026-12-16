@@ -31,6 +31,20 @@ Before the change the PostgreSQL fixture reopened the exhausted candidate.
 Afterward it kept the prior finding and reused the fragment with the four
 eligible controls. All 117 focused tests and Node 24 type checks passed.
 
+The standard Node 24 deploy of `d51d527eee26114d428d39b24481a8d5da59e038`
+passed 466 tests, 250 evaluations and production smokes. Backup
+`deploy-20261216T050018Z-d51d527` contained an 18,165,838,082-byte dump.
+At 06:23:37 UTC both probes returned 200. All four units were active with
+zero restarts, all eight heartbeats were fresh at capacity eight and seven
+leases were valid with none expired. One catalog report and one claim
+timed out or failed during startup. By 06:23:57 UTC 25 AI runs had completed
+with no failures, including demand diagnosis, analysis and verification.
+Source `f088a98b` reused 32 fragments and reopened zero candidates. The
+sample had no matching exhausted records, so the production effect on
+repeated rejections still needs observation. Exact Node.js and Hugging Face
+replays remained partial and required incident details. Restart read-only
+observation at 2026-12-16 06:23:57 UTC. This is a short acceptance check.
+
 ## 2026-12-15 — Bound empty discovery retries for each user request
 
 At 10:53 UTC on `3b93dbd`, 2,833 searches in six hours yielded 1,021
