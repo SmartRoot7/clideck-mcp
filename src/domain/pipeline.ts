@@ -2536,12 +2536,13 @@ async function queueDemandDiscoveryWork(
     domain_id: string
     focused_technical_discovery: boolean
     demand_count: number
+    last_error_code: string | null
   }>(
     `SELECT
        (demand.domain_id='technical-operations' AND EXISTS(SELECT 1 FROM technical_demand_answers answer
          WHERE answer.demand_id=demand.id AND answer.status IN ('published','unresolved')
            AND answer.answer_status<>'complete' AND cardinality(answer.next_searches)>0)) AS focused_technical_discovery,
-       demand.domain_id, demand.id, demand.demand_count,
+       demand.domain_id, demand.id, demand.demand_count, demand.last_error_code,
        demand.question,
        demand.tool_name,
        demand.context,
@@ -2583,7 +2584,8 @@ async function queueDemandDiscoveryWork(
                SELECT 1 FROM technical_demand_answers answer WHERE answer.demand_id=demand.id
                  AND answer.status IN ('published','unresolved') AND answer.answer_status<>'complete' AND cardinality(answer.next_searches)>0))
        )
-     ORDER BY demand.priority DESC, topic.last_served_at NULLS FIRST,
+     ORDER BY (demand.last_error_code IS NOT DISTINCT FROM 'DISCOVERY_EXHAUSTED'),
+              demand.priority DESC, topic.last_served_at NULLS FIRST,
               topic.priority_score DESC NULLS LAST,
               demand.first_seen_at
      LIMIT 1
@@ -2698,6 +2700,17 @@ async function queueDemandDiscoveryWork(
           AND membership.demand_topic_id = topic.id`,
       [row.id],
     )
+    return true
+  }
+  if (row.last_error_code === 'DISCOVERY_EXHAUSTED') {
+    // A target update permits local reuse only. If another transaction
+    // locked matching fragments, leave the evidence cutoff unchanged.
+    if (existingSources.length === 0) {
+      await client.query(
+        `UPDATE knowledge_demands SET next_retry_at = now() WHERE id = $1`,
+        [row.id],
+      )
+    }
     return true
   }
   const taskId = await insertTask(client, {

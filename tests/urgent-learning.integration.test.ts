@@ -373,7 +373,7 @@ suite('urgent learning reliability', () => {
         WHERE knowledge_demand_id=$1 AND source_candidate_id=$2`,[id,source.id])).rows).toEqual([{fragment_count:1,candidate_count:4}])
     })
   })
-  it.each(['repeat','evidence','in-flight repeat','context required','progress'])('bounds empty discovery per demand with %s', async (resume) => {
+  it.each(['repeat','evidence','unrelated source','in-flight repeat','context required','progress'])('bounds empty discovery per demand with %s', async (resume) => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
       await client.query("UPDATE knowledge_demands SET status='published'")
@@ -423,8 +423,20 @@ suite('urgent learning reliability', () => {
           [id,'https://www.cisco.com/'+randomUUID()])).rows[0]
         const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
           VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,sha256Label(randomUUID())])).rows[0]
+        const content=resume==='unrelated source'?'Email troubleshooting':input.question
         await client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status)
-          VALUES ($1,0,$2,$3,'analyzed')`,[artifact.id,input.question,sha256Label(randomUUID())])
+          VALUES ($1,0,$2,$3,'analyzed')`,[artifact.id,content,sha256Label(content)])
+        if (resume==='unrelated source') {
+          await ensurePipelineWork(db)
+          await ensurePipelineWork(db)
+          expect(await state()).toEqual({status:'unresolved',last_error_code:'DISCOVERY_EXHAUSTED'})
+          expect((await client.query("SELECT count(*)::int n FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='source_discovery' AND status='queued'",[id])).rows[0].n).toBe(0)
+          // A real repeat still reopens the request after a fruitless target refresh.
+          expect(await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})).toBe(id)
+          await ensurePipelineWork(db)
+          expect((await state()).status).toBe('discovering')
+          return
+        }
       }
       await ensurePipelineWork(db)
       expect((await state()).status).toBe(resume==='repeat'?'discovering':'processing')

@@ -6,6 +6,35 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-17 — Keep unrelated target updates from restarting exhausted searches
+
+At 04:53 UTC on `e3275f0`, all five waiting sample sources had finished
+processing. One ready source remained without work, down from 70.
+Since 00:24 UTC three network questions closed with complete replays.
+There were 120 technical evidence windows and 104 partial publications.
+Read-only repeats of the original Node.js and Hugging Face questions
+still returned partial answers and needed timestamped incident evidence.
+
+Of 193 discovery completions in the last 30 minutes, 164 demand searches
+added no sources, fragments or candidates. Since 00:24 UTC, 47 network
+requests on two shared targets had four to seven empty searches each
+with unchanged demand counts and no source reuse. Linux conntrack demand
+`81bad55e` finished its seventh empty search at 04:44:05. At 04:46:11
+an email troubleshooting source for another open demand finished on
+target `99870e9a`. The scheduler queued another search at the same time.
+
+A newer target completion allowed a local evidence check. When that
+check found nothing reusable, the scheduler fell through to external
+discovery and cleared exhaustion. Process fresh requests first. Keep
+exhausted requests eligible for local reuse only and advance the evidence
+cutoff after an empty check. Retain the cutoff if matching rows were
+locked. A repeated request or feedback can still restart discovery.
+
+Before the fix an unrelated source triggered a fourth search in PostgreSQL.
+Afterward two refills preserved exhaustion and a real repeat reopened
+discovery. The matching-source control still started processing. All
+65 focused tests and Node 24 type checks passed.
+
 ## 2026-12-16 — Remember every reused artifact for each demand and source
 
 At 22:54 UTC on `d51d527` all eight executors were fresh. Six hours
