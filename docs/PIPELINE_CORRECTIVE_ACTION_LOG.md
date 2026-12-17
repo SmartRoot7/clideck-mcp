@@ -30,6 +30,23 @@ with the newly added one. After the fix only the new version qualified,
 then none did. All 64 focused integration tests and the Node 24 TypeScript
 check passed.
 
+The standard Node 24 deployment of `e3275f010da31eb7bdddb4a83d963e3dec2841fd`
+passed 467 tests, 250 evaluations and production smokes. Backup
+`deploy-20261216T230016Z-e3275f0` contained an 18,309,691,723-byte dump.
+Migration 060 was applied. At 00:23:24 UTC on December 17 both probes
+returned 200. All four units were active with zero restarts, eight of
+eight executors had fresh heartbeats and six leases were valid with none
+expired. Two researcher reads timed out at startup. Since 00:20:48 UTC
+39 AI runs completed, including analysis and independent technical review.
+Five continuation tasks reached the existing retry limit by 00:23:43.
+Sources `6bfaf730`, `e0264288` and `1e7455c5` retained all two, four and
+four artifact hashes respectively. Fragment `39c6c948` remained failed
+at ten attempts after reuse of its sibling. No complete replay closed
+a question in this short check. The Node.js and Hugging Face replays
+before deployment were partial and needed time-correlated incident logs.
+Restart read-only observation at 2026-12-17 00:24:00 UTC to check for
+recurrence and progress on waiting sources. Extended observation remains open.
+
 ## 2026-12-16 — Preserve exhausted reviews when reusing unchanged evidence
 
 At 04:54 UTC on `8ac6464` all eight executors were fresh, with no expired
