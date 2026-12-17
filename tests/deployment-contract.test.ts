@@ -210,6 +210,14 @@ describe('production database role contract', () => {
     )
   })
 
+  it('restricts the claim exhaustion check to indexed fragment reservations', async () => {
+    const pipeline = await readFile(resolve(process.cwd(), 'src/domain/pipeline.ts'), 'utf8')
+    const check = pipeline.split('FROM source_fragments exhausted_fragment')[1]?.split(')')[0]
+    expect(check).toContain('exhausted_fragment.reservation_task_id = pipeline_tasks.id')
+    expect(check).toContain('exhausted_fragment.reservation_task_id IS NOT NULL')
+    expect(check).toContain('exhausted_fragment.attempts >= 10')
+  })
+
   it('does not lock every AI circuit row in each concurrent claim', async () => {
     const pipeline = await readFile(
       resolve(process.cwd(), 'src/domain/pipeline.ts'),

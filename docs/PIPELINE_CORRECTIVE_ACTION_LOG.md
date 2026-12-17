@@ -6,6 +6,33 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-17 — Use the reservation index when claiming fragment work
+
+At 10:57 UTC on `69e578d`, all eight executors were fresh with no
+expired leases. Since 06:33:39 UTC four requests closed with complete
+replays. There were 145 technical evidence windows and 132 partial
+publications. Exact read-only Node.js and Hugging Face replays remained
+partial and required timestamped incident details. The two sampled
+network questions with another search had intervening fragment work.
+
+There were 21 researcher query timeouts at the AI capacity lock in
+18 distinct seconds and one separate partial replay write timeout.
+Fragment tasks overlapped 16 of the 18 preceding ten-second intervals.
+Two live samples showed the task selection query holding the capacity
+lock with four claims waiting. The planner hashed all exhausted fragment
+reservations by scanning 1.54 million rows, including unreserved history.
+An isolated scan read 192,938 blocks. Requiring a non-null reservation
+explicitly made the existing partial index usable. A read-only comparison
+of the selection query, without row locks or parallel workers and with
+running tasks included to exercise the fragment check, took 1,783 ms
+before and 44 ms after. This establishes the scan cost but cannot account
+for every historical timeout.
+
+Keep the task ID equality, ten-attempt exclusion and transactional claim
+unchanged. The new predicate regression failed before the fix. All 19
+contract tests, both PostgreSQL continuation exhaustion cases and Node 24
+type checks passed afterward.
+
 ## 2026-12-17 — Keep unrelated target updates from restarting exhausted searches
 
 At 04:53 UTC on `e3275f0`, all five waiting sample sources had finished

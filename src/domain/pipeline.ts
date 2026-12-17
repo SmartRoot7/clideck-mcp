@@ -4203,6 +4203,8 @@ export async function claimPipelineTask(
              SELECT 1
                FROM source_fragments exhausted_fragment
               WHERE exhausted_fragment.reservation_task_id = pipeline_tasks.id
+                -- Keep the hashed subplan on the partial reservation index.
+                AND exhausted_fragment.reservation_task_id IS NOT NULL
                 AND exhausted_fragment.attempts >= 10
            )
          )
