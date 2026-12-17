@@ -10,6 +10,16 @@ describe('network learning evidence constraints', () => {
     expect(new RegExp(networkDemandFeaturePatterns('Inspect VLAN config')[0]!, 'i').test('Allowed VLANs')).toBe(true)
     expect(new RegExp(networkDemandFeaturePatterns('Inspect OSPFv3 state')[0]!, 'i').test('OSPFv3 interface')).toBe(true)
   })
+  it('keeps DSL operator evidence separate from device vocabulary', () => {
+    const question = 'Legacy DSL operator edge_backup retired in favor of switch_recovery?'
+    const patterns = networkDemandFeaturePatterns(question)
+    expect(patterns).toHaveLength(2)
+    expect(new RegExp(patterns[0]!, 'i').test('old_edge_backup')).toBe(false)
+    expect(networkAnswerMatchesFeatures(question, 'Legacy operator backup commands')).toBe(false)
+    expect(networkAnswerMatchesFeatures(question, 'edge_backup and switch_recovery_v2')).toBe(false)
+    expect(networkAnswerMatchesFeatures(question, 'edge_backup replaced by switch_recovery')).toBe(true)
+    expect(networkDemandFeaturePatterns('Inspect DSL line statistics on port_one')).toEqual([])
+  })
   it('requires all explicitly requested features', () => {
     expect(networkAnswerMatchesFeatures('Inspect nftables flowtable offload', 'nftables rules')).toBe(false)
     expect(networkAnswerMatchesFeatures('Inspect nftables flowtable offload', 'nftables flowtable counters')).toBe(true)

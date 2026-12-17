@@ -1,3 +1,4 @@
+import { namedDslOperators } from '@clideck/domain-network'
 import { isTechnicalOperationsQuestion, technicalRequestContext } from '@clideck/domain-technical-operations'
 import { technicalFeedbackHash, technicalRequestScope } from './technical-demand.js'
 import { isIP } from 'node:net'
@@ -413,11 +414,13 @@ export async function getKnowledgeDemandLearningStatus(
 
 export async function getKnowledgeLearningProgress(database: Database, demandId: string) {
   const result = await database.query<{
-    id: string; status: string; needs_context: boolean; last_error_code: string | null;
+    id: string; status: string; network_question: string | null; needs_context: boolean; last_error_code: string | null;
     stage: string | null; elapsed_seconds: number; last_progress_at: string | Date | null;
     queued_tasks: number; active_tasks: number; revision_ref: string | null; missing_context:string[] | null; reason:string | null
   }>(
     `SELECT demand.id, demand.status, technical.missing_context, technical.reason,
+            CASE WHEN demand.domain_id='network' AND demand.status='unresolved'
+              AND demand.last_error_code='DISCOVERY_EXHAUSTED' THEN demand.question END AS network_question,
             (coalesce(demand.last_error_code = 'CONTEXT_REQUIRED',false)
               OR coalesce(cardinality(technical.missing_context),0)>0) AS needs_context,
             demand.last_error_code,
@@ -442,8 +445,12 @@ export async function getKnowledgeLearningProgress(database: Database, demandId:
              )
        ) activity ON true
       WHERE demand.id=$1`, [demandId])
-  const row = result.rows[0]
-  if (!row) return null
+  if (!result.rows[0]) return null
+  const { network_question, ...row } = result.rows[0]
+  if (network_question && namedDslOperators(network_question).length) {
+    row.needs_context = true
+    row.missing_context = ['Device documentation cannot establish DSL operator support. Provide the script editor version and a redacted operator registry or migration notes for the named operators.']
+  }
   return { ...row, last_progress_at: row.last_progress_at instanceof Date ? row.last_progress_at.toISOString() : row.last_progress_at,
     needs_context: row.needs_context === true,
     message: row.needs_context ? row.missing_context?.join(' ') || 'Specify the operating system, device and version to continue learning.'

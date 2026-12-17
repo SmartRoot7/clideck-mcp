@@ -15,15 +15,27 @@ function hasTerm(text: string, term: string): boolean {
   return new RegExp(`(?:^|[^a-z0-9])${escaped}${suffix}(?=$|[^a-z0-9])`, 'i').test(text)
 }
 
+// A named script operator belongs to the editor's DSL, not to the device CLI.
+export function namedDslOperators(question: string): string[] {
+  const named = /\bdsl\s+operators?\s+[\x60'"]?([a-z][a-z0-9]*_[a-z0-9_]+)\b/i.exec(question)
+  if (!named) return []
+  const successor = /\b(?:in favor of|replaced by|renamed to|superseded by)\s+[\x60'"]?([a-z][a-z0-9]*_[a-z0-9_]+)\b/i.exec(question)
+  return [named[1]!, ...(successor ? [successor[1]!] : [])].map(name => name.toLowerCase())
+}
+
 export function networkDemandFeatureTerms(question: string): string[] {
   return features.filter((term) => hasTerm(question, term))
 }
 
 export function networkAnswerMatchesFeatures(question: string, evidence: string): boolean {
+  if (!namedDslOperators(question).every(name =>
+    new RegExp(`\\b${name}\\b`, 'i').test(evidence))) return false
   return networkDemandFeatureTerms(question).every((term) => hasTerm(evidence, term))
 }
 
 export function networkDemandFeaturePatterns(question: string): string[] {
+  const operators = namedDslOperators(question)
+  if (operators.length) return operators.map(name => '(^|[^a-z0-9_])' + name + '($|[^a-z0-9_])')
   return networkDemandFeatureTerms(question).map((term) => {
     const expression = term === 'ospf' ? 'ospf(v?[23])?' : term === 'isis' ? 'is-?is'
       : term === 'rp_filter' ? '(rp[_-]?filter|rpf|reverse[[:space:]-]+path[[:space:]-]+filter(ing)?)'

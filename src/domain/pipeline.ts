@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { namedDslOperators } from '@clideck/domain-network'
 import { enforceCoreCandidatePolicy } from '@clideck/domain-kit'
 
 import type { AppConfig } from '../config.js'
@@ -5319,6 +5320,7 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
          'failed'
        )
        AND fragment.reservation_task_id IS NULL
+       AND (NOT $4::boolean OR fragment.content ~* ANY($3::text[]))
      ORDER BY
        COALESCE((
          SELECT sum(
@@ -5338,7 +5340,7 @@ async function reuseDuplicateSourcesForKnowledgeDemand(
        fragment.ordinal
      LIMIT 32
      FOR NO KEY UPDATE OF source, fragment SKIP LOCKED`,
-    [knowledgeDemandId, duplicateSourceIds, termPatterns],
+    [knowledgeDemandId, duplicateSourceIds, termPatterns, namedDslOperators(question).length > 0],
   )
   if (fragments.rows.length === 0) {
     return { sourceIds: [], fragmentCount: 0, candidateCount: 0 }

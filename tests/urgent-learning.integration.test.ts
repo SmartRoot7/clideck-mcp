@@ -286,6 +286,43 @@ suite('urgent learning reliability', () => {
       expect(payload.fragments.length).toBeLessThanOrEqual(16)
     })
   })
+  it('requires named DSL evidence for both catalog and duplicate reuse and explains missing project context', async () => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input={question:'Script editor rejects legacy DSL operator edge_backup as Unknown operator. Is it retired in favor of switch_recovery?',context:{vendor:randomUUID(),operating_system:'IOS XE'}}
+      const id=await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed' WHERE id=$1",[id])
+      const url='https://www.cisco.com/'+randomUUID()
+      const source=(await client.query(`INSERT INTO source_candidates(coverage_target_id,canonical_url,document_type,title,status,discovered_by)
+        SELECT coverage_target_id,$2,'command_reference','Switch commands','completed','test' FROM knowledge_demands WHERE id=$1 RETURNING id`,
+        [id,url])).rows[0]
+      const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
+        VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,sha256Label(randomUUID())])).rows[0]
+      const addFragment=async(ordinal:number,content:string)=>client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status)
+        VALUES ($1,$2,$3,$4,'analyzed')`,[artifact.id,ordinal,content,sha256Label(content)])
+      await addFragment(0,'Legacy switch commands and operator privilege levels. Unknown network status.')
+      const claim=await claimPipelineTask(db,config,'luna-1','test:dsl',executionProtocolVersion)
+      expect(claim['task_type']).toBe('source_discovery')
+      const result=await submitSourceDiscovery(db,{
+        pipeline_task_id:String(claim['pipeline_task_id']),lease_token:String(claim['lease_token']),
+        sources:[{canonical_url:url,document_type:'command_reference',title:'Switch commands'}]
+      },'luna-1',async url=>({ok:true as const,finalUrl:url,mediaType:'text/html'}))
+      expect(result).toMatchObject({reused_fragments:0})
+      await client.query("UPDATE knowledge_demands SET last_error_code='DISCOVERY_EXHAUSTED',next_retry_at=now()-interval '1 hour' WHERE id=$1",[id])
+      await client.query('SET LOCAL ROLE clideck_mcp_api')
+      const progress=await getKnowledgeLearningProgress(db,id!)
+      expect(progress).toMatchObject({needs_context:true,message:expect.stringContaining('operator registry')})
+      expect(progress).not.toHaveProperty('question')
+      await client.query('RESET ROLE')
+      await addFragment(1,'The edge_backup operator is registered in the script editor.')
+      await ensurePipelineWork(db)
+      expect((await client.query('SELECT fragment_count FROM knowledge_demand_source_attempts WHERE knowledge_demand_id=$1',[id])).rows)
+        .toEqual([{fragment_count:1}])
+    })
+  })
   it('remembers every selected artifact across repeated reuse of a versioned source', async () => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")

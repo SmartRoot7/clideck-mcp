@@ -6,6 +6,34 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-17 — Require evidence for named script editor operators
+
+At 16:59 UTC on `f1f3e73`, 933 fragment analyses had completed since
+12:26:11 without another claim timeout. Three complete replays closed
+questions. There were 98 technical evidence windows and 96 partial
+publications. Node.js and Hugging Face still needed incident evidence.
+
+Demand `136061fa` asked whether a WipeGo NET Script Editor DSL operator
+had been replaced. Its diagnosis required the editor's operator registry
+and version history. Eight searches yielded no new evidence, yet catalog
+reuse selected eight Cisco manuals. None of the 658 fragments mentioned
+WipeGo or either operator. Device command manuals matched generic words
+such as "legacy" and "operator". Duplicate URL reuse ranked fragments
+without requiring a match.
+
+For explicit DSL operator identifiers with underscores, match a whole
+identifier during catalog and duplicate reuse. Require both names for
+an answer claiming coverage of a replacement question. After discovery
+is exhausted, request the editor version and a redacted registry or
+migration notes. Keep the question unresolved and allow fresh matching
+evidence. No existing leases, source ownership or revisions were rewritten.
+
+Before the fix the PostgreSQL fixture claimed an unrelated fragment.
+Afterward it rejected that catalog and duplicate match, reported missing
+context under the API role and reused only the matching fragment when
+it appeared. A read-only probe matched zero of the 658 fragments.
+All 109 focused tests, network pack validation and Node 24 type checks passed.
+
 ## 2026-12-17 — Use the reservation index when claiming fragment work
 
 At 10:57 UTC on `69e578d`, all eight executors were fresh with no
