@@ -34,6 +34,21 @@ context under the API role and reused only the matching fragment when
 it appeared. A read-only probe matched zero of the 658 fragments.
 All 109 focused tests, network pack validation and Node 24 type checks passed.
 
+The standard Node 24 deployment of `feec64f5eb7c63e72b025102d67315c796fb7157`
+passed 471 tests, 250 evaluations and production smokes. Backup
+`deploy-20261217T170546Z-feec64f` contained an 18,443,249,050-byte dump.
+At 18:31:38 UTC both probes returned 200, all four units were active
+with zero restarts, all eight heartbeats were fresh at capacity eight,
+and four leases were valid with none expired. Since 18:29:30 UTC 43
+AI runs completed, including diagnosis, discovery, fragment analysis
+and technical review. No complete replay closed a question in this sample.
+The original editor query replay returned unknown with zero answers.
+MCP learning status reported unresolved, requested the editor version
+and registry or migration notes, and had no active or queued tasks.
+No new source reuse occurred for this request. Exact Node.js and Hugging
+Face replays remained partial. Restart read-only observation at 18:31:38
+UTC on December 17. This short check does not establish long-term behavior.
+
 ## 2026-12-17 — Use the reservation index when claiming fragment work
 
 At 10:57 UTC on `69e578d`, all eight executors were fresh with no
