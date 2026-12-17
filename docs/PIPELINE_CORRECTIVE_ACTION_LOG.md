@@ -33,6 +33,21 @@ unchanged. The new predicate regression failed before the fix. All 19
 contract tests, both PostgreSQL continuation exhaustion cases and Node 24
 type checks passed afterward.
 
+The standard Node 24 deployment of `f1f3e73e3fb4f48122c5f3649bccf3d685b93ca4`
+passed 469 tests, 250 evaluations and production smokes. Backup
+`deploy-20261217T110241Z-f1f3e73` contained an 18,400,367,132-byte dump.
+At 12:25 UTC the read-only selection query with queued fragment work
+used `source_fragments_reservation_idx` and finished in 32 ms.
+At 12:26:11 UTC both probes returned 200, the four services were active
+with zero restarts, all eight heartbeats were fresh at capacity eight
+and two leases were valid with none expired. Since 12:24:40 UTC 22 AI
+runs completed, including two fragment analyses. No claim timeout was
+logged in that short interval. Two technical publications were partial,
+no complete replay closed a request and both exact sample replays still
+needed incident evidence. Restart read-only observation at 12:26:11 UTC
+on December 17. Check claim timeouts under sustained fragment work before
+drawing conclusions about their frequency.
+
 ## 2026-12-17 — Keep unrelated target updates from restarting exhausted searches
 
 At 04:53 UTC on `e3275f0`, all five waiting sample sources had finished
