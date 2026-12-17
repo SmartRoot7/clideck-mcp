@@ -35,6 +35,22 @@ Afterward two refills preserved exhaustion and a real repeat reopened
 discovery. The matching-source control still started processing. All
 65 focused tests and Node 24 type checks passed.
 
+The standard Node 24 deployment of `69e578d41e8334f5f17ea034a1ab1bb011086e89`
+passed 468 tests, 250 evaluations and production smokes. Backup
+`deploy-20261217T050051Z-69e578d` contained an 18,352,275,426-byte dump.
+At 06:33:26 UTC both probes returned 200 and all four services were
+active with zero restarts. Eight heartbeats were fresh at capacity eight,
+with six valid leases and none expired. After startup 176 AI runs
+completed, four artifacts were rejected, five continuation tasks reached
+their retry limit and one read timed out. The five sampled requests
+finished their pre-deploy searches and stayed unresolved without another
+discovery task. For `1ac87d8b` the evidence cutoff advanced at 06:32:57
+after the last search at 04:06:08 with no new discovery. All 14 technical
+publications were partial and no complete replay closed a request.
+Exact Node.js and Hugging Face replays still needed incident evidence.
+Restart read-only observation at 2026-12-17 06:33:39 UTC. This is a short
+acceptance sample. Check for recurrence on later shared target updates.
+
 ## 2026-12-16 — Remember every reused artifact for each demand and source
 
 At 22:54 UTC on `d51d527` all eight executors were fresh. Six hours
