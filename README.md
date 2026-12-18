@@ -23,6 +23,10 @@ CliDeck provides guidance and never connects to devices or executes commands.
 | Live read-only operations demo | https://mcp.clideck.com/demo |
 | Product page | https://clideck.com/software/mcp |
 
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=clideck&config=%7B%22url%22%3A%22https%3A%2F%2Fmcp.clideck.com%2Fmcp%22%7D)
+
+[Privacy policy](https://clideck.com/privacy-policy) · [Contact support](https://clideck.com/contact)
+
 ## Capabilities
 
 - **Network Knowledge:** device context, commands, workflows, snapshots and
