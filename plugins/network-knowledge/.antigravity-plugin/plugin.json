@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "clideck",
+  "version": "0.1.0",
+  "description": "Look up network commands by platform and software version, then check the evidence and limitations.",
+  "author": {
+    "name": "CLIDECK LLC",
+    "url": "https://clideck.com"
+  },
+  "displayName": "CliDeck Network Knowledge",
+  "logo": "./assets/icon.png",
+  "suggestedPrompts": [
+    "Show the device families and software versions covered by CliDeck.",
+    "What information would you need to verify a proposed network change?",
+    "Which parts of the last answer still need verification?"
+  ]
+}

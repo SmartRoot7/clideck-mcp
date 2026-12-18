@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clideck-network-knowledge",
+  "version": "0.1.0",
+  "description": "Look up network commands by platform and software version, then check the evidence and limitations.",
+  "author": {
+    "name": "CLIDECK LLC",
+    "url": "https://clideck.com"
+  },
+  "homepage": "https://clideck.com/software/mcp",
+  "repository": "https://github.com/SmartRoot7/clideck-mcp",
+  "license": "Apache-2.0",
+  "keywords": [
+    "networking",
+    "network-engineering",
+    "cli",
+    "diagnostics",
+    "knowledge",
+    "cisco",
+    "ios-xe"
+  ]
+}
