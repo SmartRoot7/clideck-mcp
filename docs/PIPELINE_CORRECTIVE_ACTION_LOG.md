@@ -28,6 +28,21 @@ returned the reason under the API role. A real repeat obtained a new task
 without resetting the old one. All 77 focused recovery and learning tests
 and Node 24 type checks passed.
 
+The standard Node 24 deployment of `90b299abd28be1627144c30718d7841dc356dd63`
+passed 474 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261219T171318Z-90b299a`. Both probes returned 200 and all
+four services were active with zero restarts. At 18:38:10 UTC all eight
+heartbeats were fresh, seven leases were valid and none had expired.
+Eight demand diagnoses and three demand verifications completed since
+18:37:10 UTC. No complete replay closed a question in this sample.
+
+All six demands were unresolved with the lease failure recorded. Each kept
+its failed five-attempt task, had no new discovery and retained its replay
+status. MCP confirmed the failure reason on `8c8aeda4` and the specific
+missing IPSW evidence on `1181f7b4`. Exact Intel AMT, Node.js and Hugging
+Face replays remained partial. Restart read-only observation at 18:38:10 UTC
+on December 19. This short sample does not establish long-term behavior.
+
 ## 2026-12-19 — Filter unrelated Linux ABI excerpts for Intel AMT questions
 
 At 05:08 UTC on `feec64f`, no complete replay had closed a demand since
