@@ -6,6 +6,30 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-19 — Filter unrelated Linux ABI excerpts for Intel AMT questions
+
+At 05:08 UTC on `feec64f`, no complete replay had closed a demand since
+23:09 UTC. Two Intel AMT questions (`f0f87a25` and `fbd56af1`) had 479
+new discovery tasks and 162 partial publications. The first question had
+unchanged coverage across 101 publications. The second had 88 unknown
+reviews. One review explicitly reported unrelated sysfs interfaces.
+
+The scheduler ranked whole fragments but accepted every unseen span of
+linked kernel ABI indexes. Even unrelated spans cleared discovery exhaustion
+when queued. For explicit Intel AMT, MEI or PTHI requests, check the span
+and section heading in those indexes before ranking. Include firmware
+attributes and BIOS reset terms when requested. Dedicated guides, other
+questions, evidence offsets, review and exact replay remain unchanged.
+
+Before the change the PostgreSQL regression cleared DISCOVERY_EXHAUSTED
+on USB counters alone. Afterward it preserved exhaustion and selected a
+new MEI span at offset 4096 and a matching firmware section. All 68 focused
+integration tests, seven pack tests, pack validation and Node 24 type checks
+passed. A read-only comparison of the two demands through 05:08:39 UTC
+matched 72 of 3,830 ABI excerpts linked by evidence ID. It retained all
+observed citations and excluded every new excerpt in 189 of 256 windows.
+Neither demand had another eligible span in the read-only scheduler probe.
+
 ## 2026-12-17 — Require evidence for named script editor operators
 
 At 16:59 UTC on `f1f3e73`, 933 fragment analyses had completed since

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { technicalRequestContext, publicRecordSchema, type PackPublicRecord } from '@clideck/domain-technical-operations'
+import { technicalRequestContext, technicalSpanFilter, publicRecordSchema, type PackPublicRecord } from '@clideck/domain-technical-operations'
 import type { Database, DatabaseClient } from '../db.js'
 import { sha256Label } from '../crypto.js'
 import { searchDomainKnowledge, createDomainKnowledgeRevision } from './domain-knowledge.js'
@@ -141,6 +141,7 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
     // Sources may be reused as immutable evidence without stealing reservations or ownership.
     // Old oversized fragments are visited in bounded spans; parent provenance hash is retained.
     // Skip consumed spans before scoring their full fragment text for relevance.
+    const filter = technicalSpanFilter(demand.question)
     const found = await client.query<Record<string, unknown>>(`WITH linked_sources AS (
         SELECT id FROM source_candidates WHERE knowledge_demand_id=$1
         UNION SELECT source_candidate_id FROM knowledge_demand_source_attempts WHERE knowledge_demand_id=$1
@@ -172,15 +173,19 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
         SELECT unseen.id, unseen.source_id, unseen.canonical_url, unseen.source_ref,
           unseen.source_kind, unseen.document_type, unseen.title, unseen.document_version,
           unseen.document_date, unseen.section_title, unseen.content_hash,
-          unseen.span_offset, substring(unseen.content FROM unseen.span_offset+1 FOR unseen.span_chars) content,
+          unseen.span_offset, excerpt.content,
           relevance.matches AS term_matches,
           row_number() OVER (PARTITION BY unseen.source_id ORDER BY
             relevance.matches DESC, unseen.ordinal, unseen.span_offset) doc_rank
         FROM unseen
+        CROSS JOIN LATERAL (SELECT substring(unseen.content FROM unseen.span_offset+1 FOR unseen.span_chars) content) excerpt
         CROSS JOIN LATERAL (SELECT count(*)::int matches FROM unnest($5::text[]) term
           WHERE unseen.content ILIKE '%' || term || '%') relevance
+        WHERE $6::text IS NULL OR unseen.canonical_url !~* $6
+          OR concat_ws(' ', unseen.section_title, excerpt.content) ~* $7
       ) SELECT * FROM ranked ORDER BY doc_rank, term_matches DESC, source_id, id, span_offset LIMIT 16`,
-      [demand.id,questionKey,feedbackHash,policyVersion,buildSearchQueries(demand.question).tokens.slice(0,24)])
+      [demand.id,questionKey,feedbackHash,policyVersion,buildSearchQueries(demand.question).tokens,
+        filter?.url ?? null,filter?.span ?? null])
     if (!found.rows.length) continue
     const evidence = [...retained]
     const refs: Array<Record<string, unknown>> = []

@@ -378,6 +378,31 @@ suite('original-question technical learning',()=>{
    other.release()
   }
  }))
+ it('skips unrelated Linux ABI spans without spending a draft or reopening exhausted discovery',()=>isolated(async(db,client)=>{
+  const id=await prepareFixture(db,client,'Diagnose Intel AMT via MEI/PTHI and missing BIOS reset in firmware-attributes',{operating_system:'Linux'})
+  const source=await client.query("UPDATE source_candidates SET canonical_url='https://docs.kernel.org/6.9/admin-guide/abi-testing.html' WHERE knowledge_demand_id=$1 RETURNING id",[id])
+  const artifact=(await client.query('SELECT id FROM source_artifacts WHERE source_candidate_id=$1',[source.rows[0].id])).rows[0].id
+  await client.query("UPDATE knowledge_demands SET status='unresolved',last_error_code='DISCOVERY_EXHAUSTED' WHERE id=$1",[id])
+  const unrelated='Linux USB driver status and read-only counters for timeframeinfo on the BIOS setup page'
+  await client.query("UPDATE source_fragments SET content=$2,content_hash=$3 WHERE source_artifact_id=$1",[artifact,unrelated,sha256Label(unrelated)])
+  await refillTechnicalAnswerWork(db)
+  expect((await client.query('SELECT last_error_code FROM knowledge_demands WHERE id=$1',[id])).rows[0].last_error_code).toBe('DISCOVERY_EXHAUSTED')
+  expect((await client.query('SELECT id FROM technical_demand_answers WHERE demand_id=$1',[id])).rows).toHaveLength(0)
+  const content='x'.repeat(4096)+'/dev/mei0 driver status'
+  await client.query('UPDATE source_fragments SET content=$2,content_hash=$3 WHERE source_artifact_id=$1 AND ordinal=0',[artifact,content,sha256Label(content)])
+  await client.query("UPDATE source_fragments SET section_title='/sys/class/firmware-attributes/vendor/attributes/reset_bios' WHERE source_artifact_id=$1 AND ordinal=1",[artifact])
+  await refillTechnicalAnswerWork(db)
+  const refs=(await client.query('SELECT evidence_refs FROM technical_demand_answers WHERE demand_id=$1',[id])).rows[0].evidence_refs
+  expect(refs.map((ref:{offset:number})=>ref.offset).sort()).toEqual([0,4096])
+ }))
+ it('keeps dedicated guides and unrelated ABI questions eligible',()=>isolated(async(db,client)=>{
+  for(const [q,path] of [['Diagnose Intel AMT via MEI/PTHI','driver-api/mei/mei.html'],['Inspect Linux USB counters','admin-guide/abi-testing.html']] as const) {
+   const {task}=await fixture(db,client,q,{operating_system:'Linux'},async id=>{
+    await client.query('UPDATE source_candidates SET canonical_url=$2 WHERE knowledge_demand_id=$1',[id,'https://docs.kernel.org/'+path])
+   })
+   expect(task.payload.evidence).toHaveLength(16)
+  }
+ }))
  it('advances unseen evidence after a partial answer and never repeats a consumed window',()=>isolated(async(db,client)=>{
   const {id,task}=await fixture(db,client)
   const firstIds=task.payload.evidence.map((item:any)=>item.id)

@@ -20,6 +20,21 @@ const components: ReadonlyArray<readonly [string, RegExp]> = [
 export function technicalComponent(question: string): string | undefined {
   return components.find(([, pattern]) => pattern.test(question))?.[0]
 }
+
+// The kernel ABI indexes concatenate unrelated drivers. Only scope those
+// indexes, leaving dedicated guides and other parts of the question eligible.
+export function technicalSpanFilter(question: string) {
+  if (!/\b(?:intel\s+amt|mei|pthi)\b/i.test(question)) return null
+  const terms = ['amt', 'mei[0-9x]*', 'pthi', 'heci', 'management engine', 'active management technology']
+  if (/\b(?:bios|firmware[-_ ]attributes|reset_bios)\b/i.test(question)) {
+    terms.push('bios[-_ ](factory[-_ ])?(reset|defaults)', 'firmware[-_ ]attributes', 'reset[-_ ]bios')
+  }
+  return {
+    url: '^https://([a-z0-9-]+[.])*kernel[.]org/([^/]+/)*admin-guide/abi-(testing|stable)(-files)?[.]html([?#]|$)',
+    span: '(^|[^a-z0-9])(' + terms.join('|') + ')($|[^a-z0-9])',
+  }
+}
+
 export function isTechnicalOperationsQuestion(
   question: string,
   context: Record<string, unknown>,
