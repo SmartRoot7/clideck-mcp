@@ -30,6 +30,23 @@ matched 72 of 3,830 ABI excerpts linked by evidence ID. It retained all
 observed citations and excluded every new excerpt in 189 of 256 windows.
 Neither demand had another eligible span in the read-only scheduler probe.
 
+The standard Node 24 deployment of `386fd8b7a516ed52b4ab24abf786c17f59177ff4`
+passed 473 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261219T051806Z-386fd8b`. At 06:45:34 UTC both probes returned
+200, all four services were active with zero restarts, all eight executors
+had fresh heartbeats and two leases were valid with none expired. Since
+06:42:30 UTC 111 AI runs completed, including diagnosis, discovery, analysis,
+technical drafting and review. No complete replay closed a question.
+
+After the switch, nine newly eligible Linux 7.0 ABI spans reached Luna
+for `fbd56af1`. A separate Luna High run found insufficient diagnostic
+evidence and declined publication. Both requests returned to discovery
+exhaustion with no more eligible spans in the read-only probe. Exact
+replays still returned the earlier partial answers. Host hardware, firmware
+and driver observations remain missing. Node.js and Hugging Face also
+replayed as partial. Restart read-only observation at 06:45:34 UTC on
+December 19. This short sample does not establish long-term behavior.
+
 ## 2026-12-17 — Require evidence for named script editor operators
 
 At 16:59 UTC on `f1f3e73`, 933 fragment analyses had completed since
