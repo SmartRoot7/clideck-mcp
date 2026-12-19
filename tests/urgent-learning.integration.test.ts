@@ -410,6 +410,44 @@ suite('urgent learning reliability', () => {
         WHERE knowledge_demand_id=$1 AND source_candidate_id=$2`,[id,source.id])).rows).toEqual([{fragment_count:1,candidate_count:4}])
     })
   })
+  it('releases only exhausted discovery owners and waits for a real repeat before searching again', async () => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input={question:question(),context:{vendor:randomUUID(),operating_system:'IOS XE'}}
+      const id=await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed',replay_status='partial' WHERE id=$1",[id])
+      await ensurePipelineWork(db)
+      const state=async()=> (await client.query('SELECT status,discovery_task_id,last_error_code,replay_status FROM knowledge_demands WHERE id=$1',[id])).rows[0]
+      const task=(await state()).discovery_task_id
+      expect(task).toBeTruthy()
+      await client.query(`UPDATE pipeline_tasks SET status='running',attempts=4,lease_until=now()-interval '1 minute',
+        claim_owner='pipeline-executor-01' WHERE id=$1`,[task])
+      await ensurePipelineWork(db)
+      expect(await state()).toMatchObject({status:'discovering',discovery_task_id:task})
+      await client.query(`UPDATE pipeline_tasks SET status='running',attempts=5,lease_until=now()-interval '1 minute',
+        claim_owner='pipeline-executor-01' WHERE id=$1`,[task])
+      await ensurePipelineWork(db)
+      await ensurePipelineWork(db)
+      expect(await state()).toEqual({status:'unresolved',discovery_task_id:null,last_error_code:'DISCOVERY_LEASE_EXHAUSTED',replay_status:'partial'})
+      await client.query('SET LOCAL ROLE clideck_mcp_api')
+      expect(await getKnowledgeLearningProgress(db,id!)).toMatchObject({status:'unresolved',active_tasks:0,queued_tasks:0,
+        message:expect.stringContaining('lease expirations')})
+      await client.query('RESET ROLE')
+      expect(await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})).toBe(id)
+      await ensurePipelineWork(db)
+      expect((await state()).status).toBe('discovering')
+      expect((await state()).discovery_task_id).not.toBe(task)
+      // A stale pointer must not invalidate a replacement that already owns the search.
+      await client.query('UPDATE knowledge_demands SET discovery_task_id=$2 WHERE id=$1',[id,task])
+      await ensurePipelineWork(db)
+      expect((await state()).status).toBe('discovering')
+      expect((await client.query('SELECT status,failure_code,attempts FROM pipeline_tasks WHERE id=$1',[task])).rows[0])
+        .toEqual({status:'failed',failure_code:'LEASE_ATTEMPTS_EXHAUSTED',attempts:5})
+    })
+  })
   it.each(['repeat','evidence','unrelated source','in-flight repeat','context required','progress'])('bounds empty discovery per demand with %s', async (resume) => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")

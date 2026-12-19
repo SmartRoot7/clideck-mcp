@@ -6,6 +6,28 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-19 — Release failed discovery tasks from user questions
+
+At 17:07 UTC on `386fd8b`, both Intel AMT demands had no new discovery
+or draft since 11:09 UTC. No exact replay closed a question in that window.
+Six demands still reported discovering despite having no live tasks.
+Four network and two technical requests referenced their own failed search
+after five expired leases. The last failures dated from August 26 through
+November 15. Four replays were unknown and two were partial.
+
+Expiry failed the task outside the normal submission path. Reconciliation
+released the coverage target but left the demand attached to the failed
+task and ineligible for scheduling. Release that link only for the failed
+discovery owner when there is no live replacement. Report unresolved with
+DISCOVERY_LEASE_EXHAUSTED. Preserve the original replay and attempts,
+allow local reuse of newer evidence and let repeat intake clear exhaustion.
+
+The PostgreSQL 16 regression reproduced discovering after the fifth expiry.
+The fix kept the fourth attempt queued, preserved a live replacement and
+returned the reason under the API role. A real repeat obtained a new task
+without resetting the old one. All 77 focused recovery and learning tests
+and Node 24 type checks passed.
+
 ## 2026-12-19 — Filter unrelated Linux ABI excerpts for Intel AMT questions
 
 At 05:08 UTC on `feec64f`, no complete replay had closed a demand since

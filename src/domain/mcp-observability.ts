@@ -455,6 +455,7 @@ export async function getKnowledgeLearningProgress(database: Database, demandId:
     needs_context: row.needs_context === true,
     message: row.needs_context ? row.missing_context?.join(' ') || 'Specify the operating system, device and version to continue learning.'
       : row.status === 'published' ? 'The original question now has a complete answer. Repeat the knowledge query.'
+      : row.last_error_code === 'DISCOVERY_LEASE_EXHAUSTED' ? 'Source discovery stopped after repeated lease expirations. Repeat the original question to retry.'
       : row.status === 'unresolved' ? 'Research has not found a complete verified answer yet.'
       : row.last_error_code ? 'Learning is waiting for recovery. The original question is retained.'
       : 'Priority learning is in progress. Only verified knowledge will be returned.' }

@@ -1467,6 +1467,28 @@ async function reconcileExpiredAndCompletedWork(
         )`,
   )
 
+  // Lease expiry bypasses the submission handler. Release the failed owner
+  // without giving it a fresh attempt budget or losing newer local evidence.
+  await client.query(
+    `UPDATE knowledge_demands demand
+        SET status = 'unresolved', discovery_task_id = NULL,
+            last_error_code = 'DISCOVERY_LEASE_EXHAUSTED',
+            next_retry_at = expired.completed_at
+       FROM pipeline_tasks expired
+      WHERE demand.status = 'discovering'
+        AND demand.last_error_code IS DISTINCT FROM 'CONTEXT_REQUIRED'
+        AND expired.id = demand.discovery_task_id
+        AND expired.knowledge_demand_id = demand.id
+        AND expired.task_type = 'source_discovery'
+        AND expired.status = 'failed' AND expired.failure_code = 'LEASE_ATTEMPTS_EXHAUSTED'
+        AND expired.completed_at IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM pipeline_tasks live
+          WHERE live.knowledge_demand_id = demand.id AND live.task_type = 'source_discovery'
+            AND live.status IN ('queued','claimed','running')
+        )`,
+  )
+
   // A continuation may legitimately revisit the same fragment, but the
   // fragment retry budget is finite. Older schedulers could reserve an
   // eleventh pass; claim then tried to increment attempts past the database
@@ -2537,13 +2559,14 @@ async function queueDemandDiscoveryWork(
     domain_id: string
     focused_technical_discovery: boolean
     demand_count: number
-    last_error_code: string | null
+    discovery_exhausted: boolean
   }>(
     `SELECT
        (demand.domain_id='technical-operations' AND EXISTS(SELECT 1 FROM technical_demand_answers answer
          WHERE answer.demand_id=demand.id AND answer.status IN ('published','unresolved')
            AND answer.answer_status<>'complete' AND cardinality(answer.next_searches)>0)) AS focused_technical_discovery,
-       demand.domain_id, demand.id, demand.demand_count, demand.last_error_code,
+       demand.domain_id, demand.id, demand.demand_count,
+       coalesce(demand.last_error_code = ANY($1::text[]), false) AS discovery_exhausted,
        demand.question,
        demand.tool_name,
        demand.context,
@@ -2567,7 +2590,7 @@ async function queueDemandDiscoveryWork(
        -- A topic's historical exhaustion must not block a ready user request.
        -- Intake clears this demand's exhaustion on a repeat or feedback.
        -- Technical synthesis independently checks for new linked fragments.
-       AND (demand.last_error_code IS DISTINCT FROM 'DISCOVERY_EXHAUSTED'
+       AND (NOT coalesce(demand.last_error_code = ANY($1::text[]), false)
          OR (demand.domain_id='network' AND demand.next_retry_at < (
            SELECT fresh.updated_at FROM source_candidates fresh
            WHERE fresh.coverage_target_id = demand.coverage_target_id
@@ -2585,12 +2608,13 @@ async function queueDemandDiscoveryWork(
                SELECT 1 FROM technical_demand_answers answer WHERE answer.demand_id=demand.id
                  AND answer.status IN ('published','unresolved') AND answer.answer_status<>'complete' AND cardinality(answer.next_searches)>0))
        )
-     ORDER BY (demand.last_error_code IS NOT DISTINCT FROM 'DISCOVERY_EXHAUSTED'),
+     ORDER BY discovery_exhausted,
               demand.priority DESC, topic.last_served_at NULLS FIRST,
               topic.priority_score DESC NULLS LAST,
               demand.first_seen_at
      LIMIT 1
      FOR UPDATE OF demand SKIP LOCKED`,
+    [['DISCOVERY_EXHAUSTED', 'DISCOVERY_LEASE_EXHAUSTED']],
   )
   const row = demand.rows[0]
   if (!row) return false
@@ -2703,7 +2727,7 @@ async function queueDemandDiscoveryWork(
     )
     return true
   }
-  if (row.last_error_code === 'DISCOVERY_EXHAUSTED') {
+  if (row.discovery_exhausted) {
     // A target update permits local reuse only. If another transaction
     // locked matching fragments, leave the evidence cutoff unchanged.
     if (existingSources.length === 0) {
