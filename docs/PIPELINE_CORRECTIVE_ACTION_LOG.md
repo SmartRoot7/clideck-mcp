@@ -21,6 +21,20 @@ sequential scan before migration. After migration it read the selected
 origin without scanning unrelated history and counted 200 total and 160
 verified or published. The worker publication regression and type check passed.
 
+The standard Node 24 deployment of `3e815d6e8baff8fe61708eced11d2a3b9cef5242`
+passed 474 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261221T052226Z-3e815d6`. The admin query used the new index
+and completed in 184 ms. The active sources endpoint returned HTTP 200 in
+188 ms. Health and readiness returned 200, with all four services active
+and zero restarts.
+
+At 06:49:41 UTC all eight executors had fresh heartbeats, six leases were
+valid and none had expired. Since 06:48:40 UTC one user discovery and seven
+background fragment analyses completed. No full replay closed a question
+in that interval. Exact Intel AMT, Node.js and Hugging Face replays remained
+partial. Restart read-only observation at 06:49:41 UTC on December 21.
+This sample does not establish long-term stability.
+
 ## 2026-12-19 — Release failed discovery tasks from user questions
 
 At 17:07 UTC on `386fd8b`, both Intel AMT demands had no new discovery
