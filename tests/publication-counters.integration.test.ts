@@ -54,6 +54,21 @@ suite('publication history counters', () => {
       // A status-only index can still read every origin's published history.
       expect(historyScans.reduce((total, plan) => total + (plan['Rows Removed by Filter'] ?? 0), 0)).toBe(0)
       expect(historyScans.filter(plan => plan['Node Type'] === 'Seq Scan')).toHaveLength(0)
+
+      // Active source totals include rejected candidates as well as published ones.
+      await client.query('RESET ROLE')
+      await client.query('SET LOCAL ROLE clideck_mcp_admin')
+      const counters = `SELECT count(candidate.id)::int AS total,
+          count(candidate.id) FILTER (WHERE candidate.status IN ('verified','published'))::int AS verified
+        FROM knowledge_candidates candidate WHERE candidate.pipeline_task_id=$1`
+      const progress = await client.query(counters, [origins[0]])
+      expect(progress.rows).toEqual([{ total: 200, verified: 160 }])
+      const sourcePlan = await client.query<{ 'QUERY PLAN': Array<{ Plan: Plan }> }>(
+        `EXPLAIN (ANALYZE, FORMAT JSON) ${counters}`, [origins[0]])
+      const scans = nodes(sourcePlan.rows[0]!['QUERY PLAN'][0]!.Plan)
+        .filter(plan => plan['Relation Name'] === 'knowledge_candidates')
+      expect(scans.some(plan => plan['Node Type'] === 'Seq Scan')).toBe(false)
+      expect(scans.some(plan => plan['Rows Removed by Filter'])).toBe(false)
     } finally {
       await client.query('ROLLBACK')
       client.release()

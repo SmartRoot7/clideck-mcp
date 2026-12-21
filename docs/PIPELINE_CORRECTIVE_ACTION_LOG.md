@@ -6,6 +6,21 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-21 — Index active source counters across all candidate states
+
+On `90b299a`, getActiveSources timed out twice at 02:59 UTC. The same
+read-only query exceeded 13 seconds at 05:19 UTC. The API allows 10 seconds.
+The plan scanned an estimated 1.47 million knowledge_candidates rows per
+active source across eight slots. Existing indexes on pipeline_task_id
+only cover selected states. The total needs every state, including rejected.
+
+Migration 061 indexes pipeline_task_id for all candidates. It preserves
+the query, counters, timeout and operator settings. With 10,000 candidates
+across 50 origins on PostgreSQL 16, the admin regression detected the
+sequential scan before migration. After migration it read the selected
+origin without scanning unrelated history and counted 200 total and 160
+verified or published. The worker publication regression and type check passed.
+
 ## 2026-12-19 — Release failed discovery tasks from user questions
 
 At 17:07 UTC on `386fd8b`, both Intel AMT demands had no new discovery
