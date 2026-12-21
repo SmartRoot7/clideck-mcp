@@ -261,8 +261,13 @@ suite('original-question technical learning',()=>{
   expect(new Set(claims.map(claim=>claim['pipeline_task_id']))).toEqual(new Set(discoveries))
   expect(claims.map(claim=>claim['task_type'])).toEqual(Array(8).fill('source_discovery'))
  }))
- it('publishes only after independent complete review and exact replay through the ordinary active release',()=>isolated(async(db,client)=>{
-  const {id,q,task}=await fixture(db,client)
+ it.each([context,{component:'fixture-runtime',component_version:'1'}])('publishes only after independent complete review and exact replay for %j',context=>isolated(async(db,client)=>{
+  const {id,q,task}=await fixture(db,client,question(),context)
+  if (!('operating_system' in context)) {
+   // Existing reviews and consumed evidence use the original storage key.
+   expect(task.payload.question_key).toBe(technicalQuestionKey(q,{...task.payload.requested_context,operating_system:'technical'}))
+   expect(task.payload.question_key).not.toBe(technicalQuestionKey(q,{...task.payload.requested_context,operating_system:'linux'}))
+  }
   await client.query('SET LOCAL ROLE clideck_mcp_researcher')
   await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact:draft(task)})
   const review=(await client.query("SELECT * FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review'",[id])).rows[0]
@@ -276,6 +281,7 @@ suite('original-question technical learning',()=>{
   await client.query('SET LOCAL ROLE clideck_mcp_api')
   const replay=await lookupTechnicalAnswer(db,q,context)
   expect(replay.answer_status).toBe('complete');expect(replay.records).toHaveLength(1)
+  expect(task.payload.requested_context).toEqual(replay.context)
   const response=await publicQuery(db,'query_domain_knowledge',{domain_id:'technical-operations',question:q,context})
   expect(response.isError).not.toBe(true)
   expect(response.structuredContent).toMatchObject({answer_status:'complete',answers:[{domain_id:'technical-operations'}]})

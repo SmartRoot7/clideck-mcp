@@ -57,13 +57,18 @@ export function technicalRequestContext(
   question: string,
   raw: Record<string, unknown> = {},
 ): PackContext {
-  const os = text(raw['operating_system']) ?? text(raw['operating_system_slug'])
-  const component = text(raw['component']) ?? technicalComponent(question)
+  // Migration 049 supplies a routing slug even when the request had no OS.
+  const slug = text(raw['operating_system_slug'])
+  const os = text(raw['operating_system']) ?? (slug === 'technical' ? undefined : slug)
+  const product = text(raw['product'])
+  const graph = product && /^microsoft[ _-]graph$/i.test(product) ? 'microsoft-graph' : undefined
+  const component = text(raw['component']) ?? graph ?? technicalComponent(question)
+  const graphVersion = !os && graph && !text(raw['component']) ? text(raw['version']) : undefined
   return contextSchema.parse(Object.fromEntries(Object.entries({
     operating_system: os ? osName(os) : undefined,
-    operating_system_version: text(raw['operating_system_version']) ?? text(raw['version']),
+    operating_system_version: text(raw['operating_system_version']) ?? (graphVersion ? undefined : text(raw['version'])),
     component: component ? (technicalComponent(component) ?? component.toLowerCase().replace(/[ _]+/g,'-')) : undefined,
-    component_version: text(raw['component_version']),
+    component_version: text(raw['component_version']) ?? graphVersion,
     shell_environment: text(raw['shell_environment'])?.toLowerCase()
   }).filter(([, value]) => value !== undefined)))
 }

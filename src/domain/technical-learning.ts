@@ -30,7 +30,10 @@ export function retainedTechnicalQuestion(question:string):string {
   return sanitizeSnapshot(question.replaceAll('\u0000',''),'strict').sanitized.slice(0,2000)
 }
 export function technicalQuestionKey(question:string, context:PackContext):string {
-  const scope=Object.fromEntries(Object.entries(context).filter(([,value])=>value!==undefined).sort(([left],[right])=>left.localeCompare(right)))
+  // Keep the historical no-OS key for reviewed answers and consumed spans.
+  // The storage placeholder must not become an applicability constraint.
+  const keyed = {...context, operating_system: context.operating_system ?? 'technical'}
+  const scope=Object.fromEntries(Object.entries(keyed).filter(([,value])=>value!==undefined).sort(([left],[right])=>left.localeCompare(right)))
   return sha256Label(JSON.stringify([retainedTechnicalQuestion(question).trim(),scope]))
 }
 

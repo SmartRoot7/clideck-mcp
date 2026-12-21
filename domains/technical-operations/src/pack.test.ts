@@ -13,6 +13,18 @@ it('keeps an OS version separate from a library version without a device catalog
   })).toEqual({operating_system:'macos',operating_system_version:'27.0.1',component:'huggingface-hub',component_version:'1.32.0'})
   expect(technicalRequestContext('Inspect Node.js fetch errors',{operating_system:'Linux',version:'6.8'})).not.toHaveProperty('component_version')
 })
+it('keeps the Microsoft Graph product version out of the OS scope', () => {
+  const graph = { vendor: 'Microsoft', product: 'Microsoft Graph', version: 'v1.0' }
+  expect(technicalRequestContext('Autopilot import', graph)).toEqual({
+    component: 'microsoft-graph', component_version: 'v1.0'
+  })
+  expect(technicalRequestContext('Autopilot import', {
+    ...graph, operating_system: 'Windows', version: '11', component_version: 'beta'
+  })).toEqual({operating_system:'windows',operating_system_version:'11',component:'microsoft-graph',component_version:'beta'})
+  expect(technicalRequestContext('Autopilot import', {
+    component:'Microsoft Graph', operating_system_version:'v1.0'
+  })).toEqual({component:'microsoft-graph',operating_system_version:'v1.0'})
+})
 it('requires source-backed core provenance without publishing the private request', () => {
   expect(conformanceFixture.candidate.payload).not.toHaveProperty('question')
   expect(candidateSchema.safeParse({...conformanceFixture.candidate,provenance:[]}).success).toBe(false)

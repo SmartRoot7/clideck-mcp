@@ -6,6 +6,30 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-21 — Match technical replays without an operating system
+
+On `3e815d6`, 26 technical drafts used 231 distinct spans since 17:21 UTC.
+All 15 publications were partial. Replaying the logged inputs for Graph
+questions `976d2c76` and `c043625f` returned no reviewed coverage. On the
+previously completed `1294843d`, removing only the storage slug from the
+retained context reproduced partial with zero covered capabilities.
+
+Migration 049 supplies the routing slug `technical` when the OS is absent.
+The draft and internal replay treated that slug as an OS, while the client
+replay hashed the request without it. Keep the placeholder only in the
+historical question key so existing reviews and consumed spans still match.
+Exclude it from OS applicability. The logged `2d7e4a06` product/version
+pair also lost Microsoft Graph and put v1.0 in the OS field. When that
+product is supplied without an OS or component, bind its version to Graph.
+Keep explicit version fields and legacy OS scopes intact. No ledger or
+revision was rewritten.
+
+Before the fix, the pack test misplaced the API version and the PostgreSQL
+test failed client replay after successful internal publication. All 86
+focused tests, domain validation and Node 24 type checks passed after the
+fix. Read-only replay recovered four covered capabilities on `1294843d`
+with the same revision. All three Graph questions remained partial.
+
 ## 2026-12-21 — Index active source counters across all candidate states
 
 On `90b299a`, getActiveSources timed out twice at 02:59 UTC. The same
