@@ -27,6 +27,22 @@ change. Afterward another local window advanced without a new search,
 private evidence requirements remained visible and a real repeat queued
 one search. All 88 focused tests and Node 24 type checks passed.
 
+The standard Node 24 deployment of `30b1b1c607e83d10cbd12a1c7ad8589ba76c814c`
+passed 478 tests, 250 evaluations and production smokes. The backup directory
+was `deploy-20261222T052535Z-30b1b1c`. Health and readiness returned 200.
+All four services were active without restarts. At 06:55:24 UTC all eight
+executors had fresh heartbeats with five valid leases and none expired.
+From 06:54:20 to 06:55:24 UTC, 12 AI runs completed. Thirteen background
+fragment tasks completed and two exhausted their retries. No user question
+closed in that interval.
+
+Exact CDWipe replay remained unknown. MCP reported `DISCOVERY_EXHAUSTED`,
+no queued or active work and missing private compatibility records for
+the specific NVMe model. No new CDWipe discovery or draft appeared. The
+control without an OS stayed complete. Graph, Node.js and Hugging Face
+replays stayed partial. Read-only observation restarted at 06:55:24 UTC
+on December 22. This short sample does not establish long-term stability.
+
 ## 2026-12-21 — Match technical replays without an operating system
 
 On `3e815d6`, 26 technical drafts used 231 distinct spans since 17:21 UTC.
