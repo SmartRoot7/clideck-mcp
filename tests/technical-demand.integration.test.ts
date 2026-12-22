@@ -424,6 +424,30 @@ suite('original-question technical learning',()=>{
   await refillTechnicalAnswerWork(db)
   expect((await client.query("SELECT count(*)::int count FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer'",[id])).rows[0].count).toBe(2)
  }))
+ it.each(['DISCOVERY_EXHAUSTED','DISCOVERY_LEASE_EXHAUSTED'])('uses local evidence without restarting %s until a real repeat',code=>isolated(async(db,client)=>{
+  const q=question()
+  const {id,task}=await fixture(db,client,q,context,async demandId=>{
+   await client.query("UPDATE knowledge_demands SET status='unresolved',last_error_code=$2 WHERE id=$1",[demandId,code])
+  })
+  const state=async()=> (await client.query('SELECT last_error_code FROM knowledge_demands WHERE id=$1',[id])).rows[0].last_error_code
+  const searches=async()=> (await client.query("SELECT id FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='source_discovery' AND status='queued'",[id])).rowCount
+  expect(await state()).toBe(code)
+  expect(await getKnowledgeLearningProgress(db,id)).toMatchObject({status:'processing',message:'Source discovery has stopped. Existing evidence is still being reviewed.'})
+  await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact:draft(task,false)})
+  const review=(await client.query("SELECT id FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review'",[id])).rows[0]
+  const missing=['Provide private compatibility records.']
+  await submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:await lease(client,review.id),
+   artifact:{...draft(task,false),approved:false,missing_context:missing,next_searches:['Check the official guide.']}})
+  await refillTechnicalAnswerWork(db)
+  await ensurePipelineWork(db)
+  expect(await state()).toBe(code)
+  expect(await searches()).toBe(0)
+  expect(await getKnowledgeLearningProgress(db,id)).toMatchObject({needs_context:true,missing_context:missing})
+  expect((await client.query("SELECT id FROM technical_demand_answers WHERE demand_id=$1",[id])).rowCount).toBe(2)
+  expect(await queueUnknownKnowledgeDemand(db,'query_domain_knowledge',{question:q,context},{domain_id:'technical-operations',unknown:true})).toBe(id)
+  await ensurePipelineWork(db)
+  expect(await searches()).toBe(1)
+ }))
  it('continues public evidence research while retaining private incident evidence requirements',()=>isolated(async(db,client)=>{
   const {id,task}=await fixture(db,client)
   await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact:draft(task,false)})

@@ -6,6 +6,27 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-22 — Keep discovery exhaustion while reviewing local evidence
+
+On `34df692`, CDWipe demand `3aa26fa3` had 96 completed discoveries for
+request count two. Of these, 82 added no source, reused no fragment and
+reopened no candidate. The longest consecutive sequence was 32 misses
+between 01:00:19 and 01:16:20 UTC. All 64 distinct evidence windows reached
+review with zero covered capabilities. The reviewers needed private NVMe
+compatibility records. Public searches repeatedly found the excluded Pyrite
+specification. The request remained unknown.
+
+Queuing local technical evidence cleared discovery exhaustion, and an
+incomplete review overwrote it again. Preserve both search and lease
+exhaustion through local drafts and incomplete results. Keep private-only
+context holds, successful closure and repeat intake precedence. Report
+ongoing local review while external search is exhausted.
+
+Both PostgreSQL 16 regressions reproduced the cleared reason before the
+change. Afterward another local window advanced without a new search,
+private evidence requirements remained visible and a real repeat queued
+one search. All 88 focused tests and Node 24 type checks passed.
+
 ## 2026-12-21 — Match technical replays without an operating system
 
 On `3e815d6`, 26 technical drafts used 231 distinct spans since 17:21 UTC.

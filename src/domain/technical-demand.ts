@@ -238,7 +238,11 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
         diagnosis:demand.diagnosis,previous_answer:previous?.candidate ?? null,
         feedback:demand.context['feedback_reason'] ?? null } })
     await client.query('UPDATE technical_demand_answers SET draft_task_id=$2 WHERE id=$1',[answerId,taskId])
-    await client.query("UPDATE knowledge_demands SET status='processing',last_error_code=NULL, context=jsonb_set(context,'{technical_feedback_hash}',to_jsonb($2::text)) WHERE id=$1",[demand.id,feedbackHash])
+    // Unseen local spans can advance an answer without renewing external discovery.
+    await client.query(`UPDATE knowledge_demands SET status='processing',
+      last_error_code=CASE WHEN last_error_code IN ('DISCOVERY_EXHAUSTED','DISCOVERY_LEASE_EXHAUSTED')
+        THEN last_error_code END,
+      context=jsonb_set(context,'{technical_feedback_hash}',to_jsonb($2::text)) WHERE id=$1`,[demand.id,feedbackHash])
     return true
   }
   return false
@@ -294,7 +298,9 @@ async function recordTechnicalGap(client:Client,demandId:string,answer:{answer_s
   await client.query(`UPDATE knowledge_demands SET status='unresolved',replay_status=$2,
     last_error_code=CASE WHEN cardinality($3::text[])>0
       AND (cardinality($4::text[])=0 OR cardinality($5::text[])=0)
-      THEN 'CONTEXT_REQUIRED' ELSE 'TECHNICAL_EVIDENCE_INCOMPLETE' END,
+      THEN 'CONTEXT_REQUIRED'
+      WHEN last_error_code IN ('DISCOVERY_EXHAUSTED','DISCOVERY_LEASE_EXHAUSTED') THEN last_error_code
+      ELSE 'TECHNICAL_EVIDENCE_INCOMPLETE' END,
     next_retry_at=now(),replayed_at=now() WHERE id=$1`,[demandId,answer.answer_status,answer.missing_context,answer.missing_capabilities,answer.next_searches])
   await client.query(`UPDATE knowledge_demand_diagnostics SET replay_result=$2::jsonb
     WHERE id=(SELECT id FROM knowledge_demand_diagnostics WHERE knowledge_demand_id=$1 ORDER BY created_at DESC LIMIT 1)`,
