@@ -330,6 +330,10 @@ GRANT UPDATE (knowledge_demand_id,learning_recovery_checked_at) ON mcp_request_l
   TO clideck_mcp_researcher, clideck_mcp_worker;
 
 GRANT SELECT, UPDATE ON expert_tasks TO clideck_mcp_researcher;
+-- Technical reviews replay the original request against the active release.
+GRANT SELECT (id, manifest_schema_version, pack_version, enabled)
+  ON domain_packs TO clideck_mcp_researcher;
+GRANT SELECT (sequence) ON public_active_release_summary TO clideck_mcp_researcher;
 GRANT SELECT, INSERT ON task_messages TO clideck_mcp_researcher;
 GRANT SELECT, INSERT ON task_public_events TO clideck_mcp_researcher;
 GRANT INSERT ON task_artifacts TO clideck_mcp_researcher;

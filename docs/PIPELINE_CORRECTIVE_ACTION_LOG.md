@@ -6,6 +6,27 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-22 — Record the original question replay after technical review
+
+On `30b1b1c`, two read-only checks of `1856c3d7` and `e57baed4` returned
+partial while both demands recorded unknown. Their active partial revisions
+survived later unsuccessful reviews. The first still covered one requested
+capability. The second provided a supporting step with no complete capability.
+Both questions remain open.
+
+The gap writer copied the latest reviewer verdict into the demand and
+diagnostic replay fields. Replay the retained question and context against
+active knowledge after a rejected review and reuse the actual replay on
+partial publication. Keep the window verdict and specific missing context
+separate. Only an approved complete publication with a complete replay can
+close a demand. This change does not rewrite prior rows.
+
+The PostgreSQL 16 regression reproduced both incorrect fields. The researcher
+role also needed read access to the pack identity, versions, enabled flag and
+active release sequence for the lookup. With column grants the later unknown
+review kept the exact partial replay and the private log request. All 109
+focused tests and Node 24 type checks passed.
+
 ## 2026-12-22 — Keep discovery exhaustion while reviewing local evidence
 
 On `34df692`, CDWipe demand `3aa26fa3` had 96 completed discoveries for

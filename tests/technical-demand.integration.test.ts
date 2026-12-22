@@ -503,7 +503,7 @@ suite('original-question technical learning',()=>{
   expect(claims.map(claim=>claim['task_type'])).toEqual(Array(8).fill('technical_answer'))
   expect(new Set(claims.map(claim=>claim['pipeline_task_id'])).size).toBe(8)
  }))
- it('retains partial publication as partial and cannot close an incomplete independent review',()=>isolated(async(db,client)=>{
+ it('keeps the exact partial replay when a later evidence window is unknown',()=>isolated(async(db,client)=>{
   const {id,q,task}=await fixture(db,client)
   await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact:draft(task,false)})
   const review=(await client.query("SELECT * FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review'",[id])).rows[0]
@@ -511,9 +511,28 @@ suite('original-question technical learning',()=>{
   await expect(submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:token,artifact:{...draft(task,false),answer_status:'complete',approved:true}})).rejects.toThrow('TECHNICAL_REVIEW_INCOMPLETE')
   await submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:token,artifact:{...draft(task,false),approved:true}})
   const pub=(await client.query("SELECT id FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_publication'",[id])).rows[0]
-  expect(await publishTechnicalPipelineAnswer(db,pub.id,await lease(client,pub.id))).toMatchObject({original_question_replayed:false,answer_status:'partial'})
+  const pubToken=await lease(client,pub.id)
+  const result=await publishTechnicalPipelineAnswer(db,pub.id,pubToken)
+  expect(result).toMatchObject({original_question_replayed:false,answer_status:'partial'})
+  await completeMechanicalPipelineTask(db,pub.id,pubToken,result)
+  // The isolated fixture shares one transaction timestamp across both reviews.
+  await client.query("UPDATE technical_demand_answers SET updated_at=now()-interval '1 minute' WHERE draft_task_id=$1",[task.id])
+  await refillTechnicalAnswerWork(db)
+  const next=(await client.query("SELECT * FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer' AND status='queued'",[id])).rows[0]
+  const missing=['Provide the application error log.']
+  const unknown={...draft(next,false),candidate:null,answer_status:'unknown',missing_context:missing}
+  await client.query('SET LOCAL ROLE clideck_mcp_researcher')
+  await submitTechnicalAnswer(db,{pipeline_task_id:next.id,lease_token:await lease(client,next.id),artifact:unknown})
+  const nextReview=(await client.query("SELECT id FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review' AND status='queued'",[id])).rows[0]
+  await submitTechnicalAnswer(db,{pipeline_task_id:nextReview.id,lease_token:await lease(client,nextReview.id),artifact:{...unknown,approved:false}})
+  await client.query('RESET ROLE')
   expect((await lookupTechnicalAnswer(db,q,context)).answer_status).toBe('partial')
-  expect((await getKnowledgeLearningProgress(db,id))?.status).not.toBe('published')
+  const state=(await client.query(`SELECT d.status,d.replay_status,g.replay_result,a.answer_status FROM knowledge_demands d
+   JOIN knowledge_demand_diagnostics g ON g.knowledge_demand_id=d.id
+   JOIN technical_demand_answers a ON a.demand_id=d.id WHERE d.id=$1 AND a.review_task_id=$2`,[id,nextReview.id])).rows[0]
+  expect(state).toMatchObject({status:'unresolved',replay_status:'partial',answer_status:'unknown',
+   replay_result:{answer_status:'partial',missing_context:missing}})
+  expect(await getKnowledgeLearningProgress(db,id)).toMatchObject({status:'unresolved',needs_context:true,missing_context:missing})
  }))
  it('supersedes an in-flight answer after the original feedback changes',()=>isolated(async(db,client)=>{
   const {id,task}=await fixture(db,client)

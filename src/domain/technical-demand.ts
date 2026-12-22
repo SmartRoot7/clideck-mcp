@@ -256,7 +256,7 @@ async function currentSnapshot(client: Client, task: PipelineTaskRow) {
   const current = demand && technicalQuestionKey(demand.question,technicalRequestScope(demand.question,demand.context))===snapshot.question_key
     && technicalFeedbackHash(demand.context)===snapshot.feedback_hash
   if (!current) await client.query("UPDATE technical_demand_answers SET status='superseded',updated_at=now() WHERE id=$1",[snapshot.answer_id])
-  return { snapshot, current }
+  return { snapshot, demand:current ? demand : undefined }
 }
 
 function assertNoPrivateEcho(candidate: unknown, question: string, evidence:Array<{content:string}>) {
@@ -267,8 +267,8 @@ function assertNoPrivateEcho(candidate: unknown, question: string, evidence:Arra
 }
 
 export async function submitTechnicalArtifact(client: DatabaseClient, task: PipelineTaskRow, artifact: unknown, enqueue: Enqueue): Promise<Record<string, unknown>> {
-  const {snapshot,current}=await currentSnapshot(client,task)
-  if (!current) return { superseded:true }
+  const {snapshot,demand}=await currentSnapshot(client,task)
+  if (!demand) return { superseded:true }
   const review=task.task_type==='technical_answer_review'
   const parsed=review ? parseTechnicalReview(artifact) : parseTechnicalDraft(artifact)
   if (parsed.question_key!==snapshot.question_key) throw new Error('TECHNICAL_QUESTION_KEY_MISMATCH')
@@ -289,28 +289,32 @@ export async function submitTechnicalArtifact(client: DatabaseClient, task: Pipe
       payload:{...snapshot,proposed_answer:{...parsed,candidate}}})
     await client.query(`UPDATE technical_demand_answers SET ${review ? 'publication_task_id' : 'review_task_id'}=$2 WHERE id=$1`,[snapshot.answer_id,next])
   }
-  if (review && !approved) await recordTechnicalGap(client,task.knowledge_demand_id!,parsed)
+  if (review && !approved) {
+    // A rejected evidence window does not replace an earlier active answer.
+    const replay=await lookupTechnicalAnswer(client,demand.question,demand.context)
+    await recordTechnicalGap(client,task.knowledge_demand_id!,parsed,replay.answer_status)
+  }
   return { answer_id:snapshot.answer_id,answer_status:parsed.answer_status,approved:review ? approved : undefined,
     missing_capabilities:parsed.missing_capabilities,evidence_fragments:snapshot.evidence.length }
 }
 
-async function recordTechnicalGap(client:Client,demandId:string,answer:{answer_status:string;missing_context:string[];missing_capabilities:string[];next_searches:string[];reason:string}) {
+async function recordTechnicalGap(client:Client,demandId:string,answer:{missing_context:string[];missing_capabilities:string[];next_searches:string[];reason:string},replayStatus:string) {
   await client.query(`UPDATE knowledge_demands SET status='unresolved',replay_status=$2,
     last_error_code=CASE WHEN cardinality($3::text[])>0
       AND (cardinality($4::text[])=0 OR cardinality($5::text[])=0)
       THEN 'CONTEXT_REQUIRED'
       WHEN last_error_code IN ('DISCOVERY_EXHAUSTED','DISCOVERY_LEASE_EXHAUSTED') THEN last_error_code
       ELSE 'TECHNICAL_EVIDENCE_INCOMPLETE' END,
-    next_retry_at=now(),replayed_at=now() WHERE id=$1`,[demandId,answer.answer_status,answer.missing_context,answer.missing_capabilities,answer.next_searches])
+    next_retry_at=now(),replayed_at=now() WHERE id=$1`,[demandId,replayStatus,answer.missing_context,answer.missing_capabilities,answer.next_searches])
   await client.query(`UPDATE knowledge_demand_diagnostics SET replay_result=$2::jsonb
     WHERE id=(SELECT id FROM knowledge_demand_diagnostics WHERE knowledge_demand_id=$1 ORDER BY created_at DESC LIMIT 1)`,
-    [demandId,JSON.stringify({answer_status:answer.answer_status,missing_context:answer.missing_context,
+    [demandId,JSON.stringify({answer_status:replayStatus,missing_context:answer.missing_context,
       missing_capabilities:answer.missing_capabilities,next_searches:answer.next_searches,reason:answer.reason})])
 }
 
 export async function publishTechnicalAnswer(client: DatabaseClient, task: PipelineTaskRow): Promise<Record<string, unknown>> {
-  const {snapshot,current}=await currentSnapshot(client,task)
-  if (!current) return {superseded:true}
+  const {snapshot,demand}=await currentSnapshot(client,task)
+  if (!demand) return {superseded:true}
   const approved=parseTechnicalReview(task.payload['proposed_answer'])
   if (!approved.approved || !approved.candidate) throw new Error('TECHNICAL_UNREVIEWED_PUBLICATION')
   const candidate=bindTechnicalCandidate(approved.candidate,snapshot.evidence,`${snapshot.stable_key}.${approved.candidate.record_type}`,new Date().toISOString().slice(0,10))
@@ -319,14 +323,13 @@ export async function publishTechnicalAnswer(client: DatabaseClient, task: Pipel
   const revision=await createDomainKnowledgeRevision(client,technicalDomainId,candidate,{createdBy:'researcher',validationLevel:'documentation_reviewed'})
   await publishKnowledgeBatch(client,[{itemId:revision.itemId,revisionId:revision.revisionId}],'Reviewed technical user-gap answer')
   await client.query(`UPDATE technical_demand_answers SET status='published',revision_id=$2,updated_at=now() WHERE id=$1`,[snapshot.answer_id,revision.revisionId])
-  const demandContext=await client.query<{context:Record<string,unknown>}>('SELECT context FROM knowledge_demands WHERE id=$1',[task.knowledge_demand_id])
-  const replay=await lookupTechnicalAnswer(client,snapshot.question,demandContext.rows[0]!.context)
+  const replay=await lookupTechnicalAnswer(client,demand.question,demand.context)
   // Replay the exact private binding, not the FTS score of related facts.
   const active=await client.query('SELECT 1 FROM active_knowledge_state WHERE revision_id=$1',[revision.revisionId])
   const complete=approved.answer_status==='complete' && active.rows.length>0 && replay.answer_status==='complete'
   if (complete) await client.query(`UPDATE knowledge_demands SET status='published',replay_status='complete',
     result_revision_id=$2,result_release_id=(SELECT release_id FROM active_release),
     completed_at=now(),replayed_at=now(),last_error_code=NULL WHERE id=$1`,[task.knowledge_demand_id,revision.revisionId])
-  else await recordTechnicalGap(client,task.knowledge_demand_id!,approved)
+  else await recordTechnicalGap(client,task.knowledge_demand_id!,approved,replay.answer_status)
   return {revision_id:revision.revisionId,answer_status:complete ? 'complete' : 'partial',original_question_replayed:complete}
 }
