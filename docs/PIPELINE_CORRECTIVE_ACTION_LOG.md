@@ -30,6 +30,22 @@ focused tests, domain validation and Node 24 type checks passed after the
 fix. Read-only replay recovered four covered capabilities on `1294843d`
 with the same revision. All three Graph questions remained partial.
 
+The standard Node 24 deployment of `34df692a98803b789cd55528cac3fc2ef0b2ea67`
+passed 476 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261221T232731Z-34df692`. The retained no-OS replay returned
+complete on the existing revision. The two explicit OS-version inputs
+recovered four and two covered capabilities. The product input returned
+Graph component version v1.0 with no exact review in that corrected scope.
+All three remained partial, as did Intel AMT, Node.js and Hugging Face.
+
+At 00:56:03 UTC on December 22 both probes returned 200 and all four services
+were active with zero restarts. Eight heartbeats were fresh, eight leases
+valid and none expired. Since 00:55 UTC 13 AI runs completed and one
+artifact was rejected. A pre-deploy CDWipe draft and separate Luna High
+review completed without publication due to missing private NVMe compatibility
+records. No new complete closure was observed. Restart read-only observation
+at 00:56:03 UTC. This short window does not establish long-term stability.
+
 ## 2026-12-21 — Index active source counters across all candidate states
 
 On `90b299a`, getActiveSources timed out twice at 02:59 UTC. The same
