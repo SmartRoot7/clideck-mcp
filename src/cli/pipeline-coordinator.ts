@@ -453,7 +453,11 @@ extraction output. A fragment may create many candidates. If the response would
 exceed 200 candidates, keep the supported candidates already extracted and
 also mark that fragment continuation_required so the remainder is processed in
 a smaller follow-up. On a continuation pass, prior_candidate_keys lists records
-already retained from that fragment; do not repeat them. Never omit a fragment.
+already retained from that fragment; do not repeat them. A retry (retry_pass > 0)
+uses the same source text. Extract supported facts now, even if the page
+ends mid-section. A page break alone does not require another pass. Use
+continuation_required only for useful material still unprocessed within
+the leased fragment. Never infer missing text or omit a fragment.
 Return at most 200 candidates total
 per run. Preserve only model and version applicability directly supported
 by the evidence. Never inherit an exact model or version solely from the user

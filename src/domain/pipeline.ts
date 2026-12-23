@@ -1013,15 +1013,20 @@ const claimPrioritySql = `CASE WHEN queue_class='demand' AND priority=165
   THEN ${aiPriorities.demand} ELSE priority END`
 
 export function boundFragmentAnalysisBatch<
-  T extends { content: string }
+  T extends { content: string; retry_pass?: number }
 >(
   fragments: T[],
   maxBytes = fragmentAnalysisEvidenceBudgetBytes,
 ): T[] {
   const selected: T[] = []
   let selectedBytes = 0
+  let batchSize = maxFragmentAnalysisBatchSize
   for (const fragment of fragments) {
-    if (selected.length >= maxFragmentAnalysisBatchSize) break
+    // Respect each retry's smaller batch even when it follows fresh evidence.
+    const pass = fragment.retry_pass ?? 0
+    const limit = Math.max(1, Math.floor(maxFragmentAnalysisBatchSize / 2 ** pass))
+    batchSize = Math.min(batchSize, limit)
+    if (selected.length >= batchSize) break
     const fragmentBytes = Buffer.byteLength(fragment.content, 'utf8')
     if (
       selected.length > 0 &&
@@ -2304,6 +2309,7 @@ async function queueSourceWork(
       content: string
       content_hash: string
       prior_candidate_keys: string[]
+      retry_pass: number
     }>(
       `WITH selected_fragments AS MATERIALIZED (
        SELECT
@@ -2313,6 +2319,8 @@ async function queueSourceWork(
          sf.source_locator,
          sf.content,
          sf.content_hash,
+         CASE WHEN sf.disposition IN ('continuation_required', 'targeted_retry')
+           THEN sf.attempts ELSE 0 END AS retry_pass,
          COALESCE((
            SELECT sum(
              CASE WHEN coalesce(sf.section_title, '') ~* demand_pattern THEN 4 ELSE 0 END +
@@ -2330,7 +2338,7 @@ async function queueSourceWork(
        FOR UPDATE OF sf SKIP LOCKED
        )
        SELECT selected.id, selected.ordinal, selected.section_title,
-         selected.source_locator, selected.content, selected.content_hash,
+         selected.source_locator, selected.content, selected.content_hash, selected.retry_pass,
          coalesce((
            SELECT array_agg(candidate.stable_key ORDER BY candidate.stable_key)
            FROM knowledge_candidates candidate

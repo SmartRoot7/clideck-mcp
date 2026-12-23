@@ -6,6 +6,30 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-23 — Reduce repeated fragment analysis batches
+
+On `7e96e27`, 19 background analysis tasks exhausted their fragments in
+15 minutes. The confirmation showed 25 such tasks in 20 minutes, all on
+S3100 source `0921bc10`. In a 30-minute sample, 145 completed analyses
+requeued all 16 fragments without a candidate. Those tasks used only 71
+distinct fragment arrays. Fragments `0475f13e`, `0747a549` and `034ee6c1`
+each received ten passes in batches of 16 with unchanged text and zero
+candidates in those batches. Several continuations cited a page break.
+
+The coordinator promised smaller follow-ups but the scheduler applied
+the original byte and count limits on every pass. Use the existing attempt
+count for continuation and targeted retry fragments to halve the batch
+on successive passes down to one. Keep the strictest included fragment's
+limit and the existing relevance order. Tell the extractor that a retry
+sees the same text and to extract supported facts before a page break.
+Fresh work, operator capacity, evidence, prior keys and retry budgets
+remain unchanged. No failed history was reset.
+
+Before the fix, PostgreSQL 16 returned 16 fragments in all three retry
+cases instead of 8, 4 and 1. The fresh control retained 16. All 139 focused
+tests passed after the fix, including mixed batches and both exhaustion
+cases. Node 24 type checks passed.
+
 ## 2026-12-22 — Record the original question replay after technical review
 
 On `30b1b1c`, two read-only checks of `1856c3d7` and `e57baed4` returned

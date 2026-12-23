@@ -250,7 +250,9 @@ suite('urgent learning reliability', () => {
       expect((await client.query('SELECT reservation_task_id FROM source_fragments WHERE id=$1',[reserved])).rows[0]!.reservation_task_id).toBe(future.id)
     })
   })
-  it('keeps relevant evidence first and preserves every historical key in bounded analysis', async () => {
+  it.each([
+    [null,0,16],['continuation_required',1,8],['targeted_retry',2,4],['continuation_required',9,1]
+  ] as const)('keeps relevant evidence and prior keys first and narrows %s after %i attempts', async (disposition,attempts,size) => {
     await transaction(async (db,client) => {
       await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
       await client.query("UPDATE knowledge_demands SET status='published'")
@@ -270,6 +272,9 @@ suite('urgent learning reliability', () => {
           ordinal===31?'Inspect MACsec interface using show macsec interface.':'Background command reference.',sha256Label(randomUUID())])).rows[0]!
         if (ordinal===31) relevantId=fragment.id
       }
+      if (disposition) await client.query(`UPDATE source_fragments SET attempts=$2,disposition=$3,
+        disposition_reason=CASE WHEN $3='continuation_required' THEN 'boundary_continuation' ELSE 'targeted_retry' END
+        WHERE id=$1`,[relevantId,attempts,disposition])
       const origin=(await client.query(`INSERT INTO pipeline_tasks(task_type,stage,dedupe_key,payload,status,source_candidate_id)
         VALUES ('fragment_analysis','analyze',$1,'{}','completed',$2) RETURNING id`,[randomUUID(),source.id])).rows[0]!
       const keys=[`history.a.${randomUUID()}`,`history.z.${randomUUID()}`]
@@ -283,7 +288,7 @@ suite('urgent learning reliability', () => {
         WHERE knowledge_demand_id=$1 AND task_type='fragment_analysis'
           AND payload->'fragments' @> jsonb_build_array(jsonb_build_object('id',$2::text))`,[id,relevantId])).rows[0]!.payload
       expect(payload.fragments[0]).toMatchObject({id:relevantId,prior_candidate_keys:keys})
-      expect(payload.fragments.length).toBeLessThanOrEqual(16)
+      expect(payload.fragments).toHaveLength(size)
     })
   })
   it('requires named DSL evidence for both catalog and duplicate reuse and explains missing project context', async () => {

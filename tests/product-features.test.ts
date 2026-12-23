@@ -557,6 +557,13 @@ describe('deterministic source processing', () => {
     ).toBeLessThan(65_536)
   })
 
+  it('keeps a late retry out of an oversized batch without reordering evidence', () => {
+    const fresh = { content: 'fresh evidence' }
+    const retry = { content: 'remaining evidence', retry_pass: 3 }
+    expect(boundFragmentAnalysisBatch([fresh, retry, fresh])).toEqual([fresh, retry])
+    expect(boundFragmentAnalysisBatch([fresh, fresh, retry])).toEqual([fresh, fresh])
+  })
+
   it('keeps substantive sections in separate AI runs', () => {
     const selected = boundFragmentAnalysisBatch([
       { id: 'route-map', content: 'a'.repeat(13_112) },
