@@ -30,6 +30,21 @@ cases instead of 8, 4 and 1. The fresh control retained 16. All 139 focused
 tests passed after the fix, including mixed batches and both exhaustion
 cases. Node 24 type checks passed.
 
+The standard Node 24 deployment of `1b100bbcfb50ae2ca7996fc7ac6533215e73e53c`
+passed 482 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261223T174300Z-1b100bb`. Health and readiness returned 200.
+All four services were active with zero restarts. After one startup catalog
+report error, all eight executors had fresh heartbeats. From 19:10:59 to
+19:12:57 UTC, 16 AI runs completed, including work on one user discovery.
+No full replay closed a user request. The first two completed retries
+under the new scheduler had four and five prior attempts. Each received
+one fragment, created one candidate and requeued none. Three fragments
+already at ten attempts failed before claim as intended.
+
+Read-only observation restarted at 19:13:06 UTC on December 23 with eight
+valid leases and none expired. The sample is too short to establish a
+change in the long-term exhaustion rate.
+
 ## 2026-12-22 — Record the original question replay after technical review
 
 On `30b1b1c`, two read-only checks of `1856c3d7` and `e57baed4` returned
