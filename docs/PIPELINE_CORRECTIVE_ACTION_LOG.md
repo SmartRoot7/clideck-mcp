@@ -27,6 +27,21 @@ active release sequence for the lookup. With column grants the later unknown
 review kept the exact partial replay and the private log request. All 109
 focused tests and Node 24 type checks passed.
 
+The standard Node 24 deployment of `7e96e27b168a2986881593be60d99f5c8fd63977`
+passed 478 tests, 250 evaluations and production smokes. Backup directory
+was `deploy-20261222T233507Z-7e96e27`. The researcher role replayed both
+requests as partial and the complete control with four capabilities. Both
+historical demand rows still record unknown pending a fresh review.
+
+Read-only observation restarted on December 23 at 01:04:03 UTC. Both
+probes returned 200 and all four services were active with zero restarts.
+After a single startup catalog report failure, all eight heartbeats were
+fresh with seven valid leases and none expired. Since 01:02:57 UTC, 15 AI
+runs completed and one artifact failed validation. User work completed
+two diagnoses, two discoveries and one fragment analysis. No new technical
+review or full closure occurred in this short sample. Extended observation
+remains open.
+
 ## 2026-12-22 — Keep discovery exhaustion while reviewing local evidence
 
 On `34df692`, CDWipe demand `3aa26fa3` had 96 completed discoveries for
