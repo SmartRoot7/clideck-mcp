@@ -27,6 +27,20 @@ type checks passed. A read-only comparison on the stored drafts excluded
 three distinct cited URL and excerpt pairs. This does not establish a
 complete answer or measure future publication counts.
 
+The standard Node 24 script deployed `3f515b3e80457aaa612c3d1ce7aa5ee46affdb42`
+after 487 tests and 250 evaluations passed. Backup directory was
+`deploy-20261227T054345Z-3f515b3`. Production smokes passed. Health and
+readiness returned 200. All four services were active with zero restarts.
+After one startup catalog report failure the pool recovered automatically.
+Seven AI runs completed between 07:14:19 and 07:14:46 UTC. Two demands
+advanced from diagnosis to discovery. No new full answer was confirmed.
+The deployed filter matched the original question and its exact read-only
+replay stayed partial with three covered capabilities and 33 windows.
+
+Read-only observation restarted at 07:14:46 UTC on December 27 with eight
+fresh executor heartbeats, seven valid leases and none expired. Longer
+observation is still needed to assess new requests.
+
 ## 2026-12-23 — Reduce repeated fragment analysis batches
 
 On `7e96e27`, 19 background analysis tasks exhausted their fragments in
