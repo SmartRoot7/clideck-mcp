@@ -6,6 +6,27 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-27 — Skip unrelated curl reference entries for HTTPS error 7
+
+On `1b100bb`, demand `12c1ff96` went through 33 drafts, separate reviews
+and partial publications from 02:51 to 03:50 UTC. All 463 new span references
+were distinct. From the eighth window onward, the answers repeated the
+connection error definition and TLS guidance. The exact replay remained
+partial. MCP confirmed missing macOS evidence and incident observations.
+
+The scheduler accepted every unused entry in three broad curl references,
+including mail protocols, URL API errors and byte counters. For HTTPS
+questions about curl error 7, filter those references by section and excerpt
+before ranking. Keep dedicated guides, source checks and retry limits intact.
+No prior answer or demand was reset.
+
+Four PostgreSQL 16 regressions failed before the change. Afterward all
+79 focused integration tests, nine pack tests, domain validation and Node 24
+type checks passed. A read-only comparison on the stored drafts excluded
+251 of 413 distinct URL, heading and text combinations and retained all
+three distinct cited URL and excerpt pairs. This does not establish a
+complete answer or measure future publication counts.
+
 ## 2026-12-23 — Reduce repeated fragment analysis batches
 
 On `7e96e27`, 19 background analysis tasks exhausted their fragments in

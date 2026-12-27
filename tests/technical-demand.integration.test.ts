@@ -384,6 +384,21 @@ suite('original-question technical learning',()=>{
    other.release()
   }
  }))
+ it.each([
+  ['libcurl/c/libcurl-errors.html','CURLE_COULDNT_CONNECT (7)','Failed to connect() to host or proxy.','CURLE_GOT_NOTHING (52)'],
+  ['libcurl/c/curl_easy_getinfo.html','CURLINFO_CONNECT_TIME','Connection timing','CURLINFO_SIZE_DELIVERED'],
+  ['docs/manpage.html?category=23','TIME OUTPUT FORMAT','7 Failed to connect to host.','GOPHER(S)'],
+  ['docs/manpage.html','TIME OUTPUT FORMAT','--write-out time_namelookup','SMTP(S)'],
+ ])('keeps connection evidence and skips unrelated curl 7 entries in %s', (path,title,body,other)=>isolated(async(db,client)=>{
+  const id=await prepareFixture(db,client,'How to verify transient curl 7 HTTPS failures without changing network configuration?',{operating_system:'macOS'})
+  const source=await client.query('UPDATE source_candidates SET canonical_url=$2 WHERE knowledge_demand_id=$1 RETURNING id',[id,'https://curl.se/'+path])
+  await client.query(`UPDATE source_fragments SET section_title=CASE WHEN ordinal=21 THEN $2 ELSE $3 END,
+    content=CASE WHEN ordinal=21 THEN $4 ELSE content END
+    WHERE source_artifact_id IN (SELECT id FROM source_artifacts WHERE source_candidate_id=$1)`,[source.rows[0].id,title,other,body])
+  await refillTechnicalAnswerWork(db)
+  const draft=await client.query("SELECT payload FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer'",[id])
+  expect(draft.rows[0].payload.evidence).toMatchObject([{section_title:title,content:body}])
+ }))
  it('skips unrelated Linux ABI spans without spending a draft or reopening exhausted discovery',()=>isolated(async(db,client)=>{
   const id=await prepareFixture(db,client,'Diagnose Intel AMT via MEI/PTHI and missing BIOS reset in firmware-attributes',{operating_system:'Linux'})
   const source=await client.query("UPDATE source_candidates SET canonical_url='https://docs.kernel.org/6.9/admin-guide/abi-testing.html' WHERE knowledge_demand_id=$1 RETURNING id",[id])

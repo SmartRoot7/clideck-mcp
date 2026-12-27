@@ -21,9 +21,22 @@ export function technicalComponent(question: string): string | undefined {
   return components.find(([, pattern]) => pattern.test(question))?.[0]
 }
 
-// The kernel ABI indexes concatenate unrelated drivers. Only scope those
-// indexes, leaving dedicated guides and other parts of the question eligible.
+// Scope only broad reference indexes, leaving dedicated guides eligible.
 export function technicalSpanFilter(question: string) {
+  if (/\bhttps\b/i.test(question) && /\bcurl(?:\s+(?:error|exit code))?[\s:]+[(]?7\b(?![.]\d)/i.test(question)) {
+    // The curl manuals mix unrelated protocols and hundreds of other codes.
+    const terms = [
+      'CURLE_COULDNT_(CONNECT|RESOLVE_HOST|RESOLVE_PROXY)', 'failed to connect', 'could not resolve',
+      'CURLINFO_(NAMELOOKUP_TIME|CONNECT_TIME|APPCONNECT_TIME)(_T)?', 'CURLINFO_(PRIMARY_IP|OS_ERRNO|PROXY_ERROR)',
+      'time_(namelookup|connect|appconnect|total)', 'remote_ip', 'exitcode', 'errormsg',
+      'proxy', 'noproxy', 'dns', 'resolve', 'ipv4', 'ipv6', 'connect-timeout', 'retry', 'retry-connrefused',
+      'write-out', 'verbose', 'trace', 'certificate verification', 'macos',
+    ]
+    return {
+      url: '^https://curl[.]se/(docs/manpage|libcurl/c/(libcurl-errors|curl_easy_getinfo))[.]html([?#]|$)',
+      span: '(^|[^a-z0-9])(' + terms.join('|') + ')($|[^a-z0-9])',
+    }
+  }
   if (!/\b(?:intel\s+amt|mei|pthi)\b/i.test(question)) return null
   const terms = ['amt', 'mei[0-9x]*', 'pthi', 'heci', 'management engine', 'active management technology']
   if (/\b(?:bios|firmware[-_ ]attributes|reset_bios)\b/i.test(question)) {

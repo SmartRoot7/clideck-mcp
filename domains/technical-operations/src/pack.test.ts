@@ -2,7 +2,16 @@ import { runDomainPackConformance } from '@clideck/domain-kit'
 import { expect, it } from 'vitest'
 import { conformanceFixture, domainPack } from './pack.js'
 import { candidateSchema } from './schemas.js'
-import { isTechnicalOperationsQuestion, technicalRequestContext } from './routing.js'
+import { isTechnicalOperationsQuestion, technicalRequestContext, technicalSpanFilter } from './routing.js'
+
+it('scopes curl connection filtering to HTTPS error 7 and broad references', () => {
+  const filter = technicalSpanFilter('HTTPS curl: (7) Failed to connect')
+  expect(filter).not.toBeNull()
+  expect('https://curl.se/docs/sslcerts.html').not.toMatch(new RegExp(filter!.url,'i'))
+  expect(technicalSpanFilter('Use curl 7.88 for HTTPS')).toBeNull()
+  expect(technicalSpanFilter('Investigate curl error 77 for HTTPS')).toBeNull()
+  expect(technicalSpanFilter('Investigate curl error 7 for FTP')).toBeNull()
+})
 
 it('passes Domain Kit conformance', () => {
   expect(runDomainPackConformance(domainPack,conformanceFixture).passed).toBe(true)
