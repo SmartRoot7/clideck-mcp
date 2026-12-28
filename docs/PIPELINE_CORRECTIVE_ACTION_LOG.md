@@ -6,6 +6,34 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-28 — Separate Chrome from macOS versions and scope refusal evidence
+
+On `43a6790`, all three drafts for `9fcab9a9` inherited the legacy value
+`version=Chrome` as the macOS version. A mention of curl selected it as
+the primary component. For macOS questions naming Chrome with that browser
+label in the legacy version field, use the browser as the component and
+leave versions unset unless supplied explicitly. Explicit components still
+take precedence. The corrected scope uses a different question key.
+Existing reviews and evidence records remain in their original scope.
+
+Demand `0011561d` asked about HTTPS connection refusals without naming curl.
+It bypassed the error index filter. Twenty independent reviews and partial
+publications used 271 distinct spans. The last three windows added only
+libcurl URL and header API errors. Exact replay still covered one capability.
+MCP confirmed both demands had exhausted discovery. A case-specific diagnosis
+needs matching browser, command and server observations with timestamps.
+
+Apply the existing libcurl error index filter to HTTPS connection refusals
+as well. Keep library API, unrelated protocol and numbered curl error
+exceptions. A read-only comparison excluded 112 of 271 distinct entries
+and preserved all three cited URL and quotation pairs and the connection
+failure entry. No ledger edits or manual retries were made.
+
+The pack regression reproduced the misplaced version and PostgreSQL 16
+returned 16 URL parser entries before the change. Afterward 11 pack tests,
+63 unit tests, 82 integration tests, domain validation and Node 24 type
+checks passed.
+
 ## 2026-12-28 — Filter libcurl errors for HTTPS reachability checks
 
 On `3f515b3`, macOS demand `20f1de04` exhausted ten searches and 21 drafts

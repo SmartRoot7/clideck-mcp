@@ -37,7 +37,9 @@ export function technicalSpanFilter(question: string) {
       span: '(^|[^a-z0-9])(' + terms.join('|') + ')($|[^a-z0-9])',
     }
   }
-  if (/\bcurl\b/i.test(question) && /\bhttps\b/i.test(question) && /\breachability\b/i.test(question)
+  const curlReachability = /\bcurl\b/i.test(question) && /\breachability\b/i.test(question)
+  const refused = /\b(?:err_)?connection[ _-](?:refusals?|refused)\b/i.test(question)
+  if (/\bhttps\b/i.test(question) && (curlReachability || refused)
       && !/\b(?:libcurl|CURL[A-Z]*_\w+|ftp|tftp|smtp|imap|pop3|sftp|scp)\b/i.test(question)
       && !/\bcurl(?:\s+(?:error|exit code))?[\s:]+[(]?\d+\b(?![.]\d)/i.test(question)) {
     const codes = [
@@ -89,11 +91,15 @@ export function technicalRequestContext(
   const os = text(raw['operating_system']) ?? (slug === 'technical' ? undefined : slug)
   const product = text(raw['product'])
   const graph = product && /^microsoft[ _-]graph$/i.test(product) ? 'microsoft-graph' : undefined
-  const component = text(raw['component']) ?? graph ?? technicalComponent(question)
-  const graphVersion = !os && graph && !text(raw['component']) ? text(raw['version']) : undefined
+  const version = text(raw['version'])
+  // A legacy macOS request can name the browser in the generic version slot.
+  const chrome = os && osName(os) === 'macos' && /^(?:google )?chrome$/i.test(version ?? '')
+    && /\bchrome\b/i.test(question) ? 'chrome' : undefined
+  const component = text(raw['component']) ?? graph ?? chrome ?? technicalComponent(question)
+  const graphVersion = !os && graph && !text(raw['component']) ? version : undefined
   return contextSchema.parse(Object.fromEntries(Object.entries({
     operating_system: os ? osName(os) : undefined,
-    operating_system_version: text(raw['operating_system_version']) ?? (graphVersion ? undefined : text(raw['version'])),
+    operating_system_version: text(raw['operating_system_version']) ?? (graphVersion || chrome ? undefined : version),
     component: component ? (technicalComponent(component) ?? component.toLowerCase().replace(/[ _]+/g,'-')) : undefined,
     component_version: text(raw['component_version']) ?? graphVersion,
     shell_environment: text(raw['shell_environment'])?.toLowerCase()

@@ -31,6 +31,21 @@ it('limits unnumbered curl HTTPS reachability filtering to the error index', () 
   expect(technicalSpanFilter('FTP reachability with curl')).toBeNull()
   expect(technicalSpanFilter(question + ' and libcurl')).toBeNull()
   expect(technicalSpanFilter(question + ' error 77')).toBeNull()
+  expect(technicalSpanFilter('HTTPS ERR_CONNECTION_REFUSED in Chrome')).toEqual(filter)
+  expect(technicalSpanFilter('FTP connection refused')).toBeNull()
+  expect(technicalSpanFilter('HTTPS connection refused with libcurl')).toBeNull()
+  expect(technicalSpanFilter('HTTPS connection refused with curl error 77')).toBeNull()
+})
+
+it('keeps a legacy Chrome product label out of macOS and component versions', () => {
+  const question = 'Compare isolated Chrome on macOS with curl and Node'
+  const raw = {operating_system:'macOS',vendor:'Google',version:'Chrome'}
+  expect(technicalRequestContext(question,raw)).toEqual({operating_system:'macos',component:'chrome'})
+  expect(technicalRequestContext(question,{...raw,operating_system_version:'27.0.1',component:'curl',component_version:'8'}))
+    .toEqual({operating_system:'macos',operating_system_version:'27.0.1',component:'curl',component_version:'8'})
+  expect(technicalRequestContext(question,{...raw,version:'27.0.1'})).toEqual({
+    operating_system:'macos',operating_system_version:'27.0.1',component:'curl'
+  })
 })
 
 it('passes Domain Kit conformance', () => {

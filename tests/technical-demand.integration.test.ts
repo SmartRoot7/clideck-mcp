@@ -399,8 +399,11 @@ suite('original-question technical learning',()=>{
   const draft=await client.query("SELECT payload FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer'",[id])
   expect(draft.rows[0].payload.evidence).toMatchObject([{section_title:title,content:body}])
  }))
- it('finds HTTPS reachability evidence beyond unrelated curl API errors without an error number',()=>isolated(async(db,client)=>{
-  const {task}=await fixture(db,client,'Read-only public HTTPS reachability check with curl on macOS, no changes',{operating_system:'macOS'},async id=>{
+ it.each([
+  'Read-only public HTTPS reachability check with curl on macOS, no changes',
+  'Compare temporary connection refusals with a bad HTTP status over HTTPS in Chrome on macOS',
+ ])('finds connection evidence beyond unrelated curl API errors for %s',q=>isolated(async(db,client)=>{
+  const {task}=await fixture(db,client,q,{operating_system:'macOS'},async id=>{
    const source=await client.query("UPDATE source_candidates SET canonical_url='https://curl.se/libcurl/c/libcurl-errors.html' WHERE knowledge_demand_id=$1 RETURNING id",[id])
    await client.query(`UPDATE source_fragments SET section_title=CASE ordinal
      WHEN 19 THEN 'CURLE_COULDNT_CONNECT (7)' WHEN 20 THEN 'CURLE_OPERATION_TIMEDOUT (28)'
@@ -569,6 +572,17 @@ suite('original-question technical learning',()=>{
   expect((await client.query("SELECT count(*)::int count FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type IN ('technical_answer_review','technical_answer_publication')",[id])).rows[0].count).toBe(0)
  }))
 
+ it('binds legacy Chrome drafts and replay to the browser without an invented macOS version',()=>isolated(async(db,client)=>{
+  const q='Compare Chrome on macOS with curl and Node for an HTTPS connection refusal'
+  const raw={operating_system:'macOS',vendor:'Google',version:'Chrome'}
+  const {task}=await fixture(db,client,q,raw,async id=>{
+   await client.query('UPDATE knowledge_demands SET context=$2::jsonb WHERE id=$1',[id,JSON.stringify(raw)])
+  })
+  const replay=await lookupTechnicalAnswer(db,q,raw)
+  expect(task.payload.requested_context).toEqual({operating_system:'macos',component:'chrome',vendor:'google',runtime_mode:'normal'})
+  expect(task.payload.question_key).toBe(technicalQuestionKey(q,replay.context))
+  expect(task.payload.question_key).not.toBe(technicalQuestionKey(q,{...replay.context,operating_system_version:'27'}))
+ }))
  it('routes legacy macOS queries and typed technical feedback through the public MCP schemas',()=>isolated(async(db,client)=>{
   await client.query('SET LOCAL ROLE clideck_mcp_api')
   const q=`How to inspect a Python package on macOS, fixture ${randomUUID()}?`
