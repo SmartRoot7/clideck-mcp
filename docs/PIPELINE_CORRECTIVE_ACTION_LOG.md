@@ -6,6 +6,28 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-28 — Filter libcurl errors for HTTPS reachability checks
+
+On `3f515b3`, macOS demand `20f1de04` exhausted ten searches and 21 drafts
+with 264 distinct spans. Nineteen partial publications between 01:50 and
+03:04 UTC left the exact replay partial. The last seven windows repeated
+Cloudflare edge and origin information without a curl procedure. The repeat
+check and MCP status confirmed no pending work or missing private context.
+
+The question specified no curl exit code, so the error 7 rule did not apply.
+The libcurl error index supplied 147 entries, including URL parser, header,
+multi interface and file transfer errors. The final two new spans were both
+header API errors. For unnumbered curl HTTPS reachability checks, select
+relevant connection, HTTP and TLS codes from that index before ranking.
+Other references, review, publication gates and retry bounds stay unchanged.
+
+The PostgreSQL 16 regression initially returned 16 URL parser errors instead
+of connection, timeout and certificate evidence. All 80 focused integration
+tests and ten pack tests then passed, along with domain validation and Node 24
+type checks. Applying the filter read-only to the stored windows excluded
+112 of 264 distinct URL, heading and text combinations. All 12 distinct
+published URL and quotation pairs remained available. No demand was reset.
+
 ## 2026-12-27 — Skip unrelated curl reference entries for HTTPS error 7
 
 On `1b100bb`, demand `12c1ff96` went through 33 drafts, separate reviews

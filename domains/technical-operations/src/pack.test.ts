@@ -13,6 +13,26 @@ it('scopes curl connection filtering to HTTPS error 7 and broad references', () 
   expect(technicalSpanFilter('Investigate curl error 7 for FTP')).toBeNull()
 })
 
+it('limits unnumbered curl HTTPS reachability filtering to the error index', () => {
+  const question = 'Check HTTPS reachability with curl'
+  const filter = technicalSpanFilter(question)!
+  const url = new RegExp(filter.url,'i')
+  expect('https://curl.se/libcurl/c/libcurl-errors.html#CURLE_OK').toMatch(url)
+  expect('https://curl.se/docs/manpage.html').not.toMatch(url)
+  expect('https://curl.se/docs/sslcerts.html').not.toMatch(url)
+  const span = new RegExp(filter.span,'i')
+  for (const code of ['CURLE_COULDNT_RESOLVE_HOST','CURLE_SSL_CONNECT_ERROR','CURLE_HTTP2_STREAM']) {
+    expect(code).toMatch(span)
+  }
+  for (const code of ['CURLUE_NO_PORT','CURLHE_BADINDEX','CURLM_BAD_HANDLE','CURLE_TFTP_NOTFOUND']) {
+    expect(code).not.toMatch(span)
+  }
+  expect(technicalSpanFilter('HTTPS reachability with Node.js')).toBeNull()
+  expect(technicalSpanFilter('FTP reachability with curl')).toBeNull()
+  expect(technicalSpanFilter(question + ' and libcurl')).toBeNull()
+  expect(technicalSpanFilter(question + ' error 77')).toBeNull()
+})
+
 it('passes Domain Kit conformance', () => {
   expect(runDomainPackConformance(domainPack,conformanceFixture).passed).toBe(true)
 })

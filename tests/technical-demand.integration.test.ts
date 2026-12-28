@@ -399,6 +399,17 @@ suite('original-question technical learning',()=>{
   const draft=await client.query("SELECT payload FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer'",[id])
   expect(draft.rows[0].payload.evidence).toMatchObject([{section_title:title,content:body}])
  }))
+ it('finds HTTPS reachability evidence beyond unrelated curl API errors without an error number',()=>isolated(async(db,client)=>{
+  const {task}=await fixture(db,client,'Read-only public HTTPS reachability check with curl on macOS, no changes',{operating_system:'macOS'},async id=>{
+   const source=await client.query("UPDATE source_candidates SET canonical_url='https://curl.se/libcurl/c/libcurl-errors.html' WHERE knowledge_demand_id=$1 RETURNING id",[id])
+   await client.query(`UPDATE source_fragments SET section_title=CASE ordinal
+     WHEN 19 THEN 'CURLE_COULDNT_CONNECT (7)' WHEN 20 THEN 'CURLE_OPERATION_TIMEDOUT (28)'
+     WHEN 21 THEN 'CURLE_PEER_FAILED_VERIFICATION (60)' ELSE 'CURLUE_NO_PORT (15)' END
+     WHERE source_artifact_id IN (SELECT id FROM source_artifacts WHERE source_candidate_id=$1)`,[source.rows[0].id])
+  })
+  expect(task.payload.evidence.map((e:{section_title:string})=>e.section_title)).toEqual([
+   'CURLE_COULDNT_CONNECT (7)','CURLE_OPERATION_TIMEDOUT (28)','CURLE_PEER_FAILED_VERIFICATION (60)'])
+ }))
  it('skips unrelated Linux ABI spans without spending a draft or reopening exhausted discovery',()=>isolated(async(db,client)=>{
   const id=await prepareFixture(db,client,'Diagnose Intel AMT via MEI/PTHI and missing BIOS reset in firmware-attributes',{operating_system:'Linux'})
   const source=await client.query("UPDATE source_candidates SET canonical_url='https://docs.kernel.org/6.9/admin-guide/abi-testing.html' WHERE knowledge_demand_id=$1 RETURNING id",[id])

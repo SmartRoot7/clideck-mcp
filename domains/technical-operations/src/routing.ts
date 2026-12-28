@@ -37,6 +37,20 @@ export function technicalSpanFilter(question: string) {
       span: '(^|[^a-z0-9])(' + terms.join('|') + ')($|[^a-z0-9])',
     }
   }
+  if (/\bcurl\b/i.test(question) && /\bhttps\b/i.test(question) && /\breachability\b/i.test(question)
+      && !/\b(?:libcurl|CURL[A-Z]*_\w+|ftp|tftp|smtp|imap|pop3|sftp|scp)\b/i.test(question)
+      && !/\bcurl(?:\s+(?:error|exit code))?[\s:]+[(]?\d+\b(?![.]\d)/i.test(question)) {
+    const codes = [
+      'OK', 'UNSUPPORTED_PROTOCOL', 'URL_MALFORMAT', 'COULDNT_(CONNECT|RESOLVE_HOST|RESOLVE_PROXY)',
+      'HTTP[23](_STREAM)?', 'HTTP_RETURNED_ERROR', 'PARTIAL_FILE', 'WRITE_ERROR', 'OPERATION_TIMEDOUT',
+      'SSL_[A-Z_]+', 'PEER_FAILED_VERIFICATION', 'TOO_MANY_REDIRECTS', 'GOT_NOTHING', 'SEND_ERROR',
+      'RECV_ERROR', 'PROXY', 'QUIC_CONNECT_ERROR', 'AUTH_ERROR', 'ECH_REQUIRED',
+    ]
+    return {
+      url: '^https://curl[.]se/libcurl/c/libcurl-errors[.]html([?#]|$)',
+      span: '(^|[^a-z0-9])CURLE_(' + codes.join('|') + ')($|[^a-z0-9])',
+    }
+  }
   if (!/\b(?:intel\s+amt|mei|pthi)\b/i.test(question)) return null
   const terms = ['amt', 'mei[0-9x]*', 'pthi', 'heci', 'management engine', 'active management technology']
   if (/\b(?:bios|firmware[-_ ]attributes|reset_bios)\b/i.test(question)) {
