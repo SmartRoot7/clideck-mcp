@@ -28,6 +28,19 @@ type checks. Applying the filter read-only to the stored windows excluded
 112 of 264 distinct URL, heading and text combinations. All 12 distinct
 published URL and quotation pairs remained available. No demand was reset.
 
+The Node 24 deployment script verified `43a6790e16e52577349b6b322a27fe7a12c59d58`
+at 07:20:14 UTC after 489 tests and 250 evaluations passed. Backup directory
+was `deploy-20261228T054912Z-43a6790`. Health and readiness returned 200.
+All four services were active with zero restarts. After a single startup
+catalog report failure, all eight executors reported within seven seconds
+of the 07:21:05 UTC snapshot. Seven leases were valid and none had expired.
+One demand diagnosis and two source searches completed after deployment.
+The deployed filter matched the original question. Its exact read-only
+replay still covered one capability and remained partial with discovery
+exhausted. No new complete publication was observed in this interval.
+The read-only observation window restarted at 07:21:05 UTC. Extended
+observation remains open.
+
 ## 2026-12-27 — Skip unrelated curl reference entries for HTTPS error 7
 
 On `1b100bb`, demand `12c1ff96` went through 33 drafts, separate reviews
