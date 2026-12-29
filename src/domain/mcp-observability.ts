@@ -7,7 +7,8 @@ import type { Database, DatabaseClient } from '../db.js'
 import { withTransaction } from '../db.js'
 import { sha256, sha256Label } from '../crypto.js'
 import type { PublicActor } from './auth.js'
-import { resolveNetworkContext } from './context.js'
+import { publicNetworkContext, resolveNetworkContext } from './context.js'
+import { networkRuntimeModes } from './network-intent.js'
 import { sanitizeSnapshot } from './snapshot.js'
 
 const redacted = 'XXXXXXXX'
@@ -257,6 +258,7 @@ async function prepareKnowledgeDemand(
           }
         : null)
     if (rawContext) {
+      const runtimeMode = networkRuntimeModes.find(mode => mode === rawContext['runtime_mode'])
       const resolved = await resolveNetworkContext(database, {
         ...(typeof rawContext['vendor'] === 'string'
           ? { vendor: rawContext['vendor'] }
@@ -267,6 +269,10 @@ async function prepareKnowledgeDemand(
         ...(typeof rawContext['operating_system'] === 'string'
           ? { operating_system: rawContext['operating_system'] }
           : {}),
+        ...(runtimeMode ? { runtime_mode: runtimeMode } : {}),
+        ...(typeof rawContext['shell_environment'] === 'string'
+          ? { shell_environment: rawContext['shell_environment'] }
+          : {}),
         ...(typeof rawContext['version'] === 'string'
           ? { version: rawContext['version'] }
           : {})
@@ -276,18 +282,8 @@ async function prepareKnowledgeDemand(
         ].includes(error.message)) return null
         throw error
       })
-      if (resolved) contextValue = {
-        vendor: resolved.vendor,
-        vendor_slug: resolved.vendor_slug,
-        model: resolved.model,
-        platform_slug: resolved.platform_slug,
-        operating_system: resolved.operating_system,
-        operating_system_slug: resolved.operating_system_slug,
-        runtime_mode: resolved.runtime_mode,
-        shell_environment: resolved.shell_environment,
-        version: resolved.version,
-        applicable_version: resolved.applicable_version
-      }
+      // Feedback must use the same software family and scope as the original query.
+      if (resolved) contextValue = publicNetworkContext(resolved)
     }
   }
   if (typeof questionValue !== 'string') return null

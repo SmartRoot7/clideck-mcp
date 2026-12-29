@@ -6,6 +6,28 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-29 — Match gap reports to the original network question
+
+On `14c9bad`, three FlashArray questions generated six demands and six
+completed diagnoses. Each feedback report started a second demand for the
+same question, device and version. The pair `0dd6b6ea` and `49b90efb`
+completed 17 and 11 searches respectively. All six replays were unknown.
+The MCP status for `4f97e865` confirmed exhausted discovery and no live work.
+
+Feedback resolved the request but dropped both software family fields
+before computing the key. It also omitted explicit runtime mode and shell
+from resolution. Use the public query's context projection and pass those
+inputs through the resolver. The existing key still distinguishes versions.
+A read-only comparison confirmed that retaining the two family fields
+matched all three pairs after excluding answer and feedback metadata.
+No existing records were merged, retried or marked complete.
+
+Two PostgreSQL 16 regressions returned different IDs before the change.
+With the fix, the API role retained the reason and revision references
+with one active diagnosis for each pair. Changing the version produced
+a distinct demand. All 84 focused integration tests, 58 unit tests and
+Node 24 type checks passed.
+
 ## 2026-12-29 — Keep bridge telemetry off the request path and narrow urgent verification
 
 On `675414a`, claims returned HTTP 500 and two result reports failed around

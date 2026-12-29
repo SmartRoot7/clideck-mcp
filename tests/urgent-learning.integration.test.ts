@@ -9,7 +9,7 @@ import {
 } from '../src/domain/mcp-observability.js'
 import { claimPipelineTask, ensurePipelineWork, submitSourceDiscovery } from '../src/domain/pipeline.js'
 import { demandDiagnosisAgentArtifactSchema, replayDemandCoverage } from '../src/domain/demand-intelligence.js'
-import { resolveNetworkContext } from '../src/domain/context.js'
+import { publicNetworkContext, resolveNetworkContext } from '../src/domain/context.js'
 import { createTestConfig, integrationDatabaseUrl } from './helpers.js'
 
 const suite = integrationDatabaseUrl ? describe : describe.skip
@@ -140,6 +140,31 @@ suite('urgent learning reliability', () => {
       const claim = await claimPipelineTask(db,config,'luna-1','test:urgent',executionProtocolVersion)
       expect(claim['pipeline_task_id']).toBe(repaired.rows[0]!.id)
       expect((await client.query('SELECT status FROM pipeline_tasks WHERE id=$1',[background.rows[0]!.id])).rows[0]!.status).toBe('queued')
+    })
+  })
+  it.each([
+    { vendor: 'Pure Storage', model: 'FlashArray //X70 R3', operating_system: 'Purity//FA', version: '6.1.14' },
+    { ...context, version: '17.15', runtime_mode: 'diagnostic' as const, shell_environment: 'IOS CLI' }
+  ])('binds feedback to the original resolved query for %j', async requested => {
+    await transaction(async (db,client) => {
+      await client.query('SET LOCAL ROLE clideck_mcp_api')
+      const input = { question: question(), context: requested, reason: 'The requested operation was not covered.', revision_refs: [randomUUID()] }
+      const resolved = publicNetworkContext(await resolveNetworkContext(db,requested))
+      const original = await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true,context:resolved})
+      const feedback = await reportKnowledgeGap(db,input)
+      expect(feedback?.id).toBe(original)
+      const stored = await client.query('SELECT context,demand_count FROM knowledge_demands WHERE id=$1',[original])
+      expect(stored.rows[0].context).toMatchObject({
+        software_family:resolved.software_family,software_family_slug:resolved.software_family_slug,
+        runtime_mode:resolved.runtime_mode,shell_environment:resolved.shell_environment,
+        feedback_reason:input.reason,reported_revision_refs:input.revision_refs
+      })
+      expect(Number(stored.rows[0].demand_count)).toBe(2)
+      const active = await client.query("SELECT status FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='demand_diagnosis' AND status IN ('queued','claimed','running')",[original])
+      expect(active.rows).toHaveLength(1)
+      const other = await reportKnowledgeGap(db,{...input,context:{...requested,version:'99.0'}})
+      expect(other?.id).toBeTruthy()
+      expect(other?.id).not.toBe(original)
     })
   })
   it('reopens feedback without quarantining knowledge and deduplicates repeated reports', async () => {
