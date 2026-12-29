@@ -6,6 +6,31 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-29 — Keep bridge telemetry off the request path and narrow urgent verification
+
+On `675414a`, claims returned HTTP 500 and two result reports failed around
+05:51:31 and 05:54:10 UTC. All seven unhandled researcher timeouts pointed
+to the shared bridge heartbeat before tool dispatch. PostgreSQL showed one
+heartbeat waiting for WAL sync and three more waiting on its transaction.
+The bridge awaited the same row on every authenticated call. Allow one
+write in flight per bridge, log failures and allow the next authenticated
+call to report again. Executor heartbeats and task transactions are unchanged.
+
+PostgreSQL also cancelled urgent source selection at 05:54:41 and 05:55:35.
+With no pending verification candidates, the read-only plan hashed about
+2.38 million task origins, read 204,972 blocks for that scan and wrote
+14,848 temporary blocks. Looking up the unique origin by primary key per
+candidate skipped the history scan. Both queries returned no rows in this
+sample, in 2,282 ms before and 59 ms after the change. Eligibility, priority,
+deduplication and capacity are unchanged. The scan does not explain every
+storage delay. Two technical scheduling timeouts also occurred during the
+stalls. No source was ready without work at the initial snapshot.
+
+Before the fixes the concurrent bridge test issued two writes and the
+verification plan guard failed. Afterward 94 focused tests and 44 PostgreSQL
+16 integration tests passed, including urgent work, operator capacity and
+the bridge coordinator. Node 24 type checks passed.
+
 ## 2026-12-28 — Separate Chrome from macOS versions and scope refusal evidence
 
 On `43a6790`, all three drafts for `9fcab9a9` inherited the legacy value

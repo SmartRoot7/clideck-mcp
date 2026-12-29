@@ -15,7 +15,7 @@ import {
 import { purgeExpiredSourceArtifacts } from '../src/domain/pipeline-worker.js'
 import { createApiApp } from '../src/http/api-app.js'
 import { isTrustedProxy } from '../src/http/security.js'
-import { researcherRequestBodyLimitBytes } from '../src/http/researcher-app.js'
+import { createResearcherApp, researcherRequestBodyLimitBytes } from '../src/http/researcher-app.js'
 import { createLogger } from '../src/logger.js'
 import { createMetrics } from '../src/metrics.js'
 import type { Database } from '../src/db.js'
@@ -24,6 +24,36 @@ import { createTestConfig } from './helpers.js'
 describe('security primitives', () => {
   it('keeps large authenticated researcher artifacts off public body limits', () => {
     expect(researcherRequestBodyLimitBytes).toBe(1024 * 1024)
+  })
+  it('keeps authenticated MCP calls independent of a blocked bridge heartbeat and reports its failure', async () => {
+    const config = createTestConfig()
+    const logger = createLogger(config)
+    const warn = vi.spyOn(logger, 'warn')
+    const heartbeat = Promise.withResolvers<void>()
+    const query = vi.fn().mockReturnValueOnce(heartbeat.promise).mockResolvedValue({})
+    const app = createResearcherApp({ config, logger, database: { query } as unknown as Database })
+    const initialize = (token: string) => app.request('/mcp', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
+        params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } } })
+    })
+    expect((await initialize('wrong')).status).toBe(401)
+    expect(query).not.toHaveBeenCalled()
+    const calls = Promise.all([initialize(config.researcherToken), initialize(config.researcherToken)])
+    const error = new Error('Query read timeout')
+    try {
+      await vi.waitFor(() => expect(query).toHaveBeenCalled())
+      expect(query).toHaveBeenCalledTimes(1)
+      expect(query).toHaveBeenCalledWith(expect.stringContaining('researcher-bridge'))
+      expect((await calls).map(response => response.status)).toEqual([200, 200])
+    } finally {
+      heartbeat.reject(error)
+      await calls
+    }
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith({ err: error }, expect.stringContaining('heartbeat')))
+    expect((await initialize(config.researcherToken)).status).toBe(200)
+    expect(query).toHaveBeenCalledTimes(2)
   })
   it('keeps continuous pipeline objects in the production grant matrix', async () => {
     const grants = await readFile(

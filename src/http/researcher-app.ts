@@ -42,23 +42,37 @@ export function createResearcherApp(dependencies: {
   app.use('*', timeout(30_000))
   app.get('/health', (context) => context.json({ status: 'ok' }))
   app.use('/mcp', requireStaticBearer(config.researcherToken))
+  // Only the bridge liveness row is shared. Executor heartbeats and task
+  // leases remain part of their respective tool calls.
+  let heartbeatPending = false
+  async function reportHeartbeat() {
+    if (heartbeatPending) return
+    heartbeatPending = true
+    try {
+      await database.query(
+        `INSERT INTO worker_heartbeats (
+           worker_name, instance_id, heartbeat_at, metadata
+         )
+         VALUES (
+           'researcher-bridge',
+           'restricted-mcp',
+           now(),
+           '{"status":"running"}'::jsonb
+         )
+         ON CONFLICT (worker_name)
+         DO UPDATE SET
+           instance_id = excluded.instance_id,
+           heartbeat_at = excluded.heartbeat_at,
+           metadata = excluded.metadata`,
+      )
+    } catch (err) {
+      logger.warn({ err }, 'Researcher bridge heartbeat failed')
+    } finally {
+      heartbeatPending = false
+    }
+  }
   app.use('/mcp', async (_context, next) => {
-    await database.query(
-      `INSERT INTO worker_heartbeats (
-         worker_name, instance_id, heartbeat_at, metadata
-       )
-       VALUES (
-         'researcher-bridge',
-         'restricted-mcp',
-         now(),
-         '{"status":"running"}'::jsonb
-       )
-       ON CONFLICT (worker_name)
-       DO UPDATE SET
-         instance_id = excluded.instance_id,
-         heartbeat_at = excluded.heartbeat_at,
-         metadata = excluded.metadata`,
-    )
+    void reportHeartbeat()
     await next()
   })
   app.all('/mcp', async (context) => {

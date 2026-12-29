@@ -3802,10 +3802,15 @@ async function queueUrgentDemandWork(client: DatabaseClient, capacity: number): 
                   AND fragment.status='queued' AND fragment.reservation_task_id IS NULL
             ))
             AND ($1='analysis' OR source.id IN (
-                SELECT DISTINCT origin.source_candidate_id FROM pipeline_tasks origin
-                JOIN knowledge_candidates candidate ON candidate.pipeline_task_id=origin.id
-                WHERE origin.source_candidate_id IS NOT NULL
-                  AND ((candidate.status IN ('verified','published') AND candidate.fidelity_status='pending' AND candidate.fidelity_task_id IS NULL)
+                SELECT DISTINCT origin.source_candidate_id FROM knowledge_candidates candidate
+                -- Each candidate has at most one origin by primary key. Keep
+                -- that lookup local instead of hashing the entire task history.
+                CROSS JOIN LATERAL (
+                  SELECT source_candidate_id FROM pipeline_tasks
+                  WHERE id=candidate.pipeline_task_id AND source_candidate_id IS NOT NULL
+                  LIMIT 1
+                ) origin
+                WHERE ((candidate.status IN ('verified','published') AND candidate.fidelity_status='pending' AND candidate.fidelity_task_id IS NULL)
                     OR (candidate.status='analyzed' AND candidate.verification_task_id IS NULL))
             ))
           ORDER BY CASE WHEN source.status IN ('prepared','analyzing','verifying') THEN 0 ELSE 1 END,
