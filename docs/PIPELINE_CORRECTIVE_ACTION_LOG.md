@@ -34,6 +34,21 @@ returned 16 URL parser entries before the change. Afterward 11 pack tests,
 63 unit tests, 82 integration tests, domain validation and Node 24 type
 checks passed.
 
+The standard Node 24 script verified `675414a4d11b607b67bd778fce221dfab2cd8f96`
+on December 29 at 01:22:08 UTC after 492 tests and 250 evaluations passed.
+Backup directory was `deploy-20261228T235208Z-675414a`. Both probes returned
+200. All four services were active with zero restarts. After one startup
+catalog report failure, all eight heartbeats were fresh, eight leases were
+valid and none expired at 01:23:10 UTC. Five AI runs completed in 62 seconds.
+Read-only observation restarted at that snapshot. Extended observation remains open.
+
+The deployed filter matched `0011561d`. Its replay remained partial with
+one covered capability. For `9fcab9a9`, the scheduler selected 16 distinct
+spans under the corrected Chrome scope with both versions unset. A separate
+review and publication completed at 01:23:58 UTC. Exact replay covered
+three capabilities but remained partial. The sources still lacked a matched
+comparison of Chrome, curl and Node requests to the same URL.
+
 ## 2026-12-28 — Filter libcurl errors for HTTPS reachability checks
 
 On `3f515b3`, macOS demand `20f1de04` exhausted ten searches and 21 drafts
