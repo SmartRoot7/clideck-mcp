@@ -31,6 +31,21 @@ verification plan guard failed. Afterward 94 focused tests and 44 PostgreSQL
 16 integration tests passed, including urgent work, operator capacity and
 the bridge coordinator. Node 24 type checks passed.
 
+The standard Node 24 script verified `14c9bad1ad01a90693c06c8d157d01756216f2a9`
+at 07:29:32 UTC after 494 tests and 250 evaluations passed. Backup directory
+was `deploy-20261229T060019Z-14c9bad`. Both probes returned 200. All four
+services were active with zero restarts. One startup catalog report failed.
+At 07:30:29 UTC all eight executors were fresh at capacity eight, with
+eight valid leases and none expired. Five AI runs completed in 57 seconds.
+By 07:30:42 UTC the bridge heartbeat was 0.65 seconds old and no further
+bridge or scheduler timeouts appeared since deployment verification.
+
+User work completed two searches and two acquisitions, one conversion and
+one chunking task. The two complete replays in the 30-minute aggregate
+predated deployment verification. The Chrome, Node.js and Hugging Face
+samples remained partial. Read-only observation restarted at 07:30:42 UTC.
+This short check cannot establish sustained behavior under storage pressure.
+
 ## 2026-12-28 — Separate Chrome from macOS versions and scope refusal evidence
 
 On `43a6790`, all three drafts for `9fcab9a9` inherited the legacy value
