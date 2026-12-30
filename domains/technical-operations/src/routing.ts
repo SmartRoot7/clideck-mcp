@@ -15,7 +15,8 @@ const components: ReadonlyArray<readonly [string, RegExp]> = [
   ['openssh', /\bopenssh\b/i], ['systemd', /\bsystemd\b/i],
   ['nodejs', /\bnode(?:\.?js)?\b/i], ['python', /\bpython(?:3)?\b/i],
   ['dotnet', /\b(?:dotnet|asp\.net|csharp)\b|\.NET\b/],
-  ['pip', /\bpip(?:3)?\b/i], ['uv', /\buv\s+(?:pip|sync|run|venv|lock)\b/i]
+  ['pip', /\bpip(?:3)?\b/i], ['uv', /\buv\s+(?:pip|sync|run|venv|lock)\b/i],
+  ['cloudflared', /\bcloudflared\b/i]
 ]
 export function technicalComponent(question: string): string | undefined {
   return components.find(([, pattern]) => pattern.test(question))?.[0]

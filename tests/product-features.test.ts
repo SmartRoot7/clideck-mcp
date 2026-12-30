@@ -1547,8 +1547,13 @@ describe('upgrade and topology intelligence', () => {
     )
     expect(unknown).toMatchObject({
       status: 'unknown',
+      applicability: { vendor: 'Cisco' },
       next_action: 'request_expert_answer'
     })
+    expect(adviseNetworkUpgrade({
+      model: 'Unidentified appliance', operating_system: 'IOS XE',
+      current_version: '1', target_version: '2', enabled_features: []
+    }).applicability.vendor).toBe('Not specified')
     expect(prefixedModel.status).toBe('supported_with_checks')
     expect(humanModel.status).toBe('supported_with_checks')
   })

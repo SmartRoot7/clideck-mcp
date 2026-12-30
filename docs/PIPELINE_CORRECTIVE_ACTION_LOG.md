@@ -6,6 +6,33 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-30 — Preserve the subject of an unsupported upgrade
+
+On `fa4e952` the FlashArray upgrade request `4d55d0ce` named Pure Storage
+and Purity//FA 6.1.14 to 6.6.8. The MCP status showed active discovery.
+Both the demand and its search target used Cisco, despite the diagnosis
+identifying Pure Storage. The FortiGate request `a3718aee` had the same
+problem. The cloudflared request stored Cisco, Docker and Ubuntu version
+2026.8.2 in the answer scope. All three had initial status complete even
+though the advisor returned unknown.
+
+The unsupported branch always supplied Cisco. Intake only checked the
+boolean unknown flag and treated every current version as an OS version.
+Use the model to identify the observed product families and leave the
+vendor unspecified without a match. Use the existing outcome classifier
+and bind a recognized software upgrade to the component in the model
+field before processing the host description. Keep both versions in the
+question. No supported upgrade paths, source rules or historical rows
+changed. Vendor checks used the [FlashArray product page](https://www.purestorage.com/products/flasharray-x.html),
+[FortiOS guide](https://docs.fortinet.com/document/fortigate/7.6.6/administration-guide/954635/getting-started)
+and [cloudflared downloads](https://developers.cloudflare.com/tunnel/downloads/).
+
+All three PostgreSQL 16 regressions failed on the original vendor.
+After correction the API role reused each demand ID, the search targets
+matched the requested products, and cloudflared 2026.8.2 had no inferred
+Ubuntu version. The 175 focused tests, technical pack tests and Node 24
+type checks passed. The unknown responses still contain no procedure.
+
 ## 2026-12-30 — Keep deployment checks out of user learning
 
 On `2605d85`, the two local ONIE probes in `smoke-test.sh` matched

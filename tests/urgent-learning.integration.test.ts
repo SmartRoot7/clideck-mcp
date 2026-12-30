@@ -11,6 +11,8 @@ import {
 import { claimPipelineTask, ensurePipelineWork, submitSourceDiscovery } from '../src/domain/pipeline.js'
 import { demandDiagnosisAgentArtifactSchema, replayDemandCoverage } from '../src/domain/demand-intelligence.js'
 import { publicNetworkContext, resolveNetworkContext } from '../src/domain/context.js'
+import { adviseNetworkUpgrade } from '../src/domain/upgrade.js'
+import { technicalRequestScope } from '../src/domain/technical-demand.js'
 import { createApiApp } from '../src/http/api-app.js'
 import { createLogger } from '../src/logger.js'
 import { createMetrics } from '../src/metrics.js'
@@ -34,6 +36,35 @@ suite('urgent learning reliability', () => {
     } as unknown as Database
     try { await run(db,client) } finally { await client.query('ROLLBACK'); client.release() }
   }
+  it.each([
+    ['Pure Storage FlashArray//X70 R3 (FA-X70R3)', 'Purity//FA', '6.1.14', '6.6.8', 'Pure Storage', 'pure-storage'],
+    ['FortiGate 50G', 'FortiOS', '7.6.6', '7.6.8', 'Fortinet', 'fortinet'],
+    ['Cloudflare cloudflared amd64', 'Ubuntu Linux with systemd and Docker Compose', '2026.8.2', '2026.10.3', 'Cloudflare', 'technical-operations']
+  ])('preserves the upgrade subject and unknown status for %s', async (model, os, current, target, vendor, slug) => {
+    await transaction(async (db, client) => {
+      const input = { model, operating_system: os, current_version: current, target_version: target, enabled_features: [] }
+      const output = adviseNetworkUpgrade(input)
+      expect(output).toMatchObject({ status: 'unknown', applicability: { vendor }, procedure: [] })
+      await client.query('SET LOCAL ROLE clideck_mcp_api')
+      const id = await queueUnknownKnowledgeDemand(db, 'advise_network_upgrade', input, output)
+      expect(id).toBeTruthy()
+      expect(await queueUnknownKnowledgeDemand(db, 'advise_network_upgrade', input, output)).toBe(id)
+      await client.query('RESET ROLE')
+      const { rows: [row] } = await client.query(`SELECT d.question,d.context,c.vendor_slug,c.version_branch
+        FROM knowledge_demands d JOIN coverage_targets c ON c.id=d.coverage_target_id WHERE d.id=$1`, [id])
+      expect(row.question).toBe(`Upgrade ${model} ${os} from ${current} to ${target}`)
+      expect(row.context).toMatchObject({ vendor, initial_answer_status: 'unknown' })
+      expect(row.vendor_slug).toBe(slug)
+      if (slug === 'technical-operations') {
+        const scope = technicalRequestScope(row.question, row.context)
+        expect(scope).toMatchObject({ component: 'cloudflared', component_version: current, operating_system: os.toLowerCase() })
+        expect(scope).not.toHaveProperty('operating_system_version')
+        expect(row.version_branch).toBeNull()
+      } else {
+        expect(row.version_branch).toBe(current)
+      }
+    })
+  })
   it('records 20 simultaneous questions without dropping tasks and collapses duplicate submissions', async () => {
     const requests = Array.from({ length: 20 }, () => {
       const vendor = `learning-fixture-${randomUUID()}`

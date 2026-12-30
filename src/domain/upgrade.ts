@@ -1,3 +1,12 @@
+function upgradeVendor(model: string, operatingSystem: string): string {
+  if (/^(?:Pure Storage\b|FlashArray\b)/i.test(model)) return 'Pure Storage'
+  if (/^(?:Fortinet|FortiGate)\b/i.test(model)) return 'Fortinet'
+  if (/^(?:Cloudflare|cloudflared)\b/i.test(model)) return 'Cloudflare'
+  if (/^(?:Cisco|Catalyst)\b/i.test(model) ||
+      (/^C?9\d{3}(?:[A-Z]+)?(?:-|$)/i.test(model) && /^(?:Cisco )?IOS[\s-]?XE$/i.test(operatingSystem))) return 'Cisco'
+  return 'Not specified'
+}
+
 export function adviseNetworkUpgrade(input: {
   model: string
   operating_system: string
@@ -19,7 +28,7 @@ export function adviseNetworkUpgrade(input: {
     return {
       status: 'unknown' as const,
       applicability: {
-        vendor: 'Cisco',
+        vendor: upgradeVendor(input.model, input.operating_system),
         model: input.model,
         operating_system: input.operating_system,
         current_version: input.current_version,

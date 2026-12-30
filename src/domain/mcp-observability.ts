@@ -1,5 +1,5 @@
 import { namedDslOperators } from '@clideck/domain-network'
-import { isTechnicalOperationsQuestion, technicalRequestContext } from '@clideck/domain-technical-operations'
+import { isTechnicalOperationsQuestion, technicalComponent } from '@clideck/domain-technical-operations'
 import { technicalFeedbackHash, technicalRequestScope } from './technical-demand.js'
 import { isIP } from 'node:net'
 
@@ -233,6 +233,10 @@ async function prepareKnowledgeDemand(
   const rawTechnicalContext=recordOf(inputRecord?.['context']) ?? {}
   const isTechnical=outputRecord['domain_id']==='technical-operations' ||
     typeof questionValue==='string' && isTechnicalOperationsQuestion(questionValue,rawTechnicalContext,Boolean(rawTechnicalContext['model'] || rawTechnicalContext['vendor']))
+  // For software upgrades the model names the upgraded component. Other
+  // tools in the host description are not the subject of the version change.
+  const upgradeComponent = toolName === 'advise_network_upgrade' && isTechnical &&
+    typeof inputRecord?.['model'] === 'string' ? technicalComponent(inputRecord['model']) : undefined
   if (toolName==='query_domain_knowledge' && outputRecord['domain_id']==='technical-operations') {
     if (typeof questionValue!=='string') return null
     const question=sanitizeScalarString(questionValue).slice(0,2000)
@@ -254,7 +258,7 @@ async function prepareKnowledgeDemand(
             vendor: applicability['vendor'],
             model: applicability['model'],
             operating_system: applicability['operating_system'],
-            version: applicability['current_version']
+            version: upgradeComponent ? undefined : applicability['current_version']
           }
         : null)
     if (rawContext) {
@@ -304,8 +308,9 @@ async function prepareKnowledgeDemand(
     shell_environment: contextValue['shell_environment'],
     version: contextValue['version'],
     applicable_version: contextValue['applicable_version'],
+    ...(upgradeComponent ? { component: upgradeComponent, component_version: inputRecord?.['current_version'] } : {}),
     initial_answer_status: outputRecord['answer_status'] ?? (
-      outputRecord['unknown'] === true ? 'unknown' : 'complete'
+      classifyMcpOutcome(outputRecord) === 'unknown' ? 'unknown' : 'complete'
     ),
     initial_coverage: outputRecord['coverage'] ?? [],
     initial_answers: Array.isArray(outputRecord['answers'])
