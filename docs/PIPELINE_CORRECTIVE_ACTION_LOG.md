@@ -28,6 +28,20 @@ with one active diagnosis for each pair. Changing the version produced
 a distinct demand. All 84 focused integration tests, 58 unit tests and
 Node 24 type checks passed.
 
+The standard deploy of `2605d8539c2d282e690550967ba5eb1eb9d13748` finished
+on 2026-12-30 at 01:28:58 UTC after 496 tests and 250 evaluations.
+At 01:29:52 UTC both probes returned 200, all four services were active
+with zero restarts and all eight enabled lanes held live leases. None
+had expired. The oldest heartbeat was five seconds old. Seven AI runs
+finished in 54 seconds, including two user diagnoses and five background
+discoveries. One catalog report failed at startup at 01:28:56 UTC.
+
+The deployed resolver produced matching context fields for all three
+pairs using the original logged inputs in read-only mode. The questions
+matched exactly and remain unknown. This check did not exercise a new
+live feedback submission. Read-only observation restarted at 01:29:52 UTC.
+This is an initial check, not a completed extended soak.
+
 ## 2026-12-29 — Keep bridge telemetry off the request path and narrow urgent verification
 
 On `675414a`, claims returned HTTP 500 and two result reports failed around
