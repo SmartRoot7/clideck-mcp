@@ -29,6 +29,22 @@ unqueued through recovery and a known probe left a pending demand open.
 Unmarked, remote and forwarded calls still triggered learning. All 50
 focused tests, Node 24 type checks and shell syntax checks passed.
 
+The standard Node 24 deploy verified `fa4e9520c884c28e7d2b9b7b349201aaf5f6bb68`
+at 07:33 UTC after 497 tests and 250 evaluations. Backup directory
+`deploy-20261230T060458Z-fa4e952`. At 07:29:38 UTC both ONIE probes
+returned complete answers. Both journal entries had null demand IDs
+and recovery timestamps. Counts stayed at 94 and 77 with zero new tasks
+for the two prior demands. Neither status changed.
+
+One catalog report failed at pool startup at 07:33:36 UTC. At 07:34:40
+UTC both health probes returned 200 and all four services were active
+with zero restarts. All eight executor heartbeats were within three
+seconds, with seven valid leases and none expired. Thirteen user tasks
+completed (seven deep reviews, four verifications and two fragment
+analyses). No complete user replay closed a question in this interval.
+Read-only observation restarted at 07:34:40 UTC on December 30.
+The extended observation window is still open.
+
 ## 2026-12-29 — Match gap reports to the original network question
 
 On `14c9bad`, three FlashArray questions generated six demands and six
