@@ -50,6 +50,23 @@ the [Purity FA family](https://www.purestorage.com/products/storage-software/pur
 The same model with an unrelated OS stays unspecified. Historical tasks
 keep their original inputs and no new demands were submitted.
 
+The fourth regression failed before the follow-up fix. All 176 focused
+tests passed afterward. The standard deploy verified
+`0c3da574e4b035cce02c8b2ee6feee4748533091` at 21:15 UTC with 501 tests,
+250 evaluations and backup `deploy-20261230T194604Z-0c3da57`. A read-only
+check of the deployed advisor on six saved examples identified the four
+Pure Storage models, Fortinet and Cloudflare. All six stayed unknown
+with no procedure. The technical scope kept 2026.8.2 on cloudflared
+and left the Ubuntu version unset. This did not modify old demand keys.
+
+One catalog report failed at startup at 21:15:35 UTC. At 21:16:37 UTC
+both probes returned 200. All four services were active with zero
+restarts, eight heartbeats were within five seconds and all eight leases
+were valid and processing user work. One diagnosis and one fragment
+analysis completed. No full original-question replay closed a demand.
+Read-only observation restarted on December 30 at 21:16:37 UTC. This
+short check does not establish sustained recovery.
+
 ## 2026-12-30 — Keep deployment checks out of user learning
 
 On `2605d85`, the two local ONIE probes in `smoke-test.sh` matched
