@@ -616,6 +616,7 @@ export async function recordMcpRequest(
     outcome: McpRequestOutcome
     durationMs: number
     knowledgeDemandId?: string | null
+    deploymentSmoke?: boolean
     errorCode?: string | null
     retryable?: boolean
   },
@@ -641,7 +642,8 @@ export async function recordMcpRequest(
        error_code,
        retryable,
        duration_ms,
-       knowledge_demand_id
+       knowledge_demand_id,
+       learning_recovery_checked_at
      )
      VALUES (
        $1,
@@ -656,7 +658,8 @@ export async function recordMcpRequest(
        $10,
        $11,
        $12,
-       $13
+       $13,
+       CASE WHEN $14 THEN now() END
      )`,
     [
       input.requestId,
@@ -671,7 +674,8 @@ export async function recordMcpRequest(
       input.errorCode ?? null,
       input.retryable ?? false,
       Math.max(0, Math.min(2_147_483_647, Math.round(input.durationMs))),
-      input.knowledgeDemandId ?? null
+      input.knowledgeDemandId ?? null,
+      input.deploymentSmoke === true
     ],
   )
 }

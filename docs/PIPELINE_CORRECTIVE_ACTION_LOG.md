@@ -6,6 +6,29 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-30 — Keep deployment checks out of user learning
+
+On `2605d85`, the two local ONIE probes in `smoke-test.sh` matched
+demands `51d80215` and `3e5335b2`. Since December 27 at 07:08 UTC they
+accounted for seven diagnoses and 16 searches. Only one search recorded
+new sources, reused fragments or reopened candidates. Both probes returned
+complete answers at 01:25 UTC. The syslog diagnosis still found missing
+platform and verification details, and its three searches ended at 02:00 UTC.
+
+The checks used the ordinary MCP route. A successful lookup could reconcile
+an existing demand or start another search for platform-specific evidence.
+Mark the deployment requests and honor the marker only on direct loopback
+with the local Host and no forwarding headers. Keep retrieval, assertions
+and request logs. Skip automatic demand changes and mark those log entries
+as checked so recovery cannot enqueue them later. Leave existing demands
+and explicit user feedback intact.
+
+Before the change the marked request returned a new demand ID. Afterward
+the PostgreSQL 16 HTTP regression verified that an unknown probe stayed
+unqueued through recovery and a known probe left a pending demand open.
+Unmarked, remote and forwarded calls still triggered learning. All 50
+focused tests, Node 24 type checks and shell syntax checks passed.
+
 ## 2026-12-29 — Match gap reports to the original network question
 
 On `14c9bad`, three FlashArray questions generated six demands and six

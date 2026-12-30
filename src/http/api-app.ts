@@ -406,6 +406,13 @@ export function createApiApp(dependencies: ApiDependencies) {
       ? new PostgresTaskStore(database, actor)
       : undefined
     const requestId = context.get('requestId') as string
+    // Only the deploy script's direct loopback requests may skip automatic learning.
+    const deploymentSmoke = context.req.header('x-clideck-deploy-smoke') === '1' &&
+      context.req.header('host') === `127.0.0.1:${config.api.port}` &&
+      !context.req.raw.headers.has('cf-connecting-ip') &&
+      !context.req.raw.headers.has('x-forwarded-for') &&
+      !context.req.raw.headers.has('forwarded') &&
+      (clientAddress === '127.0.0.1' || clientAddress === '::ffff:127.0.0.1')
     const server = createPublicMcpServer({
       config,
       database,
@@ -415,6 +422,7 @@ export function createApiApp(dependencies: ApiDependencies) {
       actor,
       clientKey: clientAddress,
       clientAddress,
+      deploymentSmoke,
       requestId,
       ...(taskStore ? { taskStore } : {})
     })

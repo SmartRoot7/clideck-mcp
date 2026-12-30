@@ -4,6 +4,7 @@ set -euo pipefail
 : "${CLIDECK_MCP_BASE_URL:=http://127.0.0.1:8787}"
 
 curl_options=(
+  --header 'x-clideck-deploy-smoke: 1'
   --fail
   --silent
   --show-error

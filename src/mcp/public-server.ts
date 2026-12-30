@@ -103,6 +103,7 @@ type PublicServerDependencies = {
   quarantineDatabase: Database
   clientKey: string
   clientAddress: string
+  deploymentSmoke?: boolean
   logger: Logger
   metrics: Metrics
   actor: PublicActor
@@ -177,6 +178,7 @@ function wrapTool<TInput, TOutput>(
       const usageOutcome = classifyMcpOutcome(publicOutput)
       const knowledgeDemandId = ['report_knowledge_gap','report_domain_knowledge_gap','get_learning_status'].includes(toolName)
         ? (publicOutput['learning'] as { id?: string } | null)?.id ?? null
+        : dependencies.deploymentSmoke ? null
         : usageOutcome === 'unknown'
         ? await queueUnknownKnowledgeDemand(
             dependencies.database,
@@ -267,6 +269,7 @@ function wrapTool<TInput, TOutput>(
         request: input,
         response: publicOutput,
         outcome: usageOutcome,
+        deploymentSmoke: dependencies.deploymentSmoke === true,
         durationMs: performance.now() - startedAt,
         knowledgeDemandId
       }).catch((error: unknown) => {

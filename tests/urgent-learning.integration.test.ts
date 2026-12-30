@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import pg from 'pg'
 import { executionProtocolVersion } from '@clideck/admin-contracts'
 import type { Database } from '../src/db.js'
@@ -10,6 +11,9 @@ import {
 import { claimPipelineTask, ensurePipelineWork, submitSourceDiscovery } from '../src/domain/pipeline.js'
 import { demandDiagnosisAgentArtifactSchema, replayDemandCoverage } from '../src/domain/demand-intelligence.js'
 import { publicNetworkContext, resolveNetworkContext } from '../src/domain/context.js'
+import { createApiApp } from '../src/http/api-app.js'
+import { createLogger } from '../src/logger.js'
+import { createMetrics } from '../src/metrics.js'
 import { createTestConfig, integrationDatabaseUrl } from './helpers.js'
 
 const suite = integrationDatabaseUrl ? describe : describe.skip
@@ -84,6 +88,50 @@ suite('urgent learning reliability', () => {
       expect(replay.context).toMatchObject({vendorId:expected.vendorId,operatingSystemId:expected.operatingSystemId,
         softwareFamilyId:expected.softwareFamilyId,model:null,version:null,runtime_mode:null,shell_environment:null})
       expect(replay.context.vendorId).toBeNull()
+    })
+  })
+  it('keeps deployment smoke requests out of immediate and recovered learning only on direct loopback', async () => {
+    await transaction(async (db, client) => {
+      await client.query('UPDATE pipeline_settings SET enabled=true WHERE singleton')
+      const app = createApiApp({ config, database: db, adminDatabase: db, quarantineDatabase: db,
+        logger: createLogger(config), metrics: createMetrics() })
+      const scope = { ...context, model: 'C9300-48P', version: '17.15.5' }
+      const ask = async (text: string, headers: Record<string,string>, remoteAddress = '127.0.0.1') => {
+        const requestId = randomUUID()
+        const response = await app.request('/mcp', {
+          method: 'POST',
+          headers: { host: '127.0.0.1:8787', 'x-request-id': requestId, 'content-type': 'application/json',
+            accept: 'application/json, text/event-stream', ...headers },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
+            params: { name: 'query_network_knowledge', arguments: { question: text, context: scope } } })
+        }, { incoming: { socket: { remoteAddress } } })
+        expect(response.status).toBe(200)
+        const result = (await response.json()).result.structuredContent
+        expect(result).toBeDefined()
+        return { requestId, result }
+      }
+      const marker = { 'x-clideck-deploy-smoke': '1' }
+      expect(await readFile('ops/scripts/smoke-test.sh', 'utf8')).toContain("--header 'x-clideck-deploy-smoke: 1'")
+      const unknown = randomUUID()
+      const smoke = await ask(unknown, marker)
+      expect(smoke.result.answer_status).toBe('unknown')
+      expect(smoke.result.learning.id).toBeUndefined()
+      await recoverUnqueuedKnowledgeDemands(db)
+      const log = await client.query('SELECT knowledge_demand_id FROM mcp_request_logs WHERE request_id=$1',[smoke.requestId])
+      expect(log.rows).toEqual([{ knowledge_demand_id: null }])
+      expect((await ask(unknown, {})).result.learning.id).toBeTruthy()
+      expect((await ask(randomUUID(), marker, '192.0.2.7')).result.learning.id).toBeTruthy()
+      expect((await ask(randomUUID(), { ...marker, 'cf-connecting-ip': '192.0.2.7' })).result.learning.id).toBeTruthy()
+      const known = 'show power inline'
+      const id = await queueUnknownKnowledgeDemand(db,'query_network_knowledge',{question:known,context:scope},{unknown:true})
+      expect(id).toBeTruthy()
+      const lookup = await ask(known, marker)
+      expect(lookup.result.answers[0].command).toBe(known)
+      expect(lookup.result.learning.id).toBeUndefined()
+      expect((await client.query('SELECT status FROM knowledge_demands WHERE id=$1',[id])).rows[0].status).not.toBe('published')
+      const ordinary = await ask(known, {})
+      expect(ordinary.result.answers).toEqual(lookup.result.answers)
+      expect(ordinary.result.learning.id).toBe(id)
     })
   })
   it.each(['clideck_mcp_researcher','clideck_mcp_worker'])('recovers a durable intake failure with the actual %s permissions', async (role) => {
