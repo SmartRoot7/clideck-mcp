@@ -38,6 +38,7 @@ suite('urgent learning reliability', () => {
   }
   it.each([
     ['Pure Storage FlashArray//X70 R3 (FA-X70R3)', 'Purity//FA', '6.1.14', '6.6.8', 'Pure Storage', 'pure-storage'],
+    ['FA-X70R3', 'Purity//FA', '6.1.14-log4shell-plus', '6.12.5', 'Pure Storage', 'pure-storage'],
     ['FortiGate 50G', 'FortiOS', '7.6.6', '7.6.8', 'Fortinet', 'fortinet'],
     ['Cloudflare cloudflared amd64', 'Ubuntu Linux with systemd and Docker Compose', '2026.8.2', '2026.10.3', 'Cloudflare', 'technical-operations']
   ])('preserves the upgrade subject and unknown status for %s', async (model, os, current, target, vendor, slug) => {

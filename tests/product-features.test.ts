@@ -1554,6 +1554,10 @@ describe('upgrade and topology intelligence', () => {
       model: 'Unidentified appliance', operating_system: 'IOS XE',
       current_version: '1', target_version: '2', enabled_features: []
     }).applicability.vendor).toBe('Not specified')
+    expect(adviseNetworkUpgrade({
+      model: 'FA-X70R3', operating_system: 'Other OS',
+      current_version: '1', target_version: '2', enabled_features: []
+    }).applicability.vendor).toBe('Not specified')
     expect(prefixedModel.status).toBe('supported_with_checks')
     expect(humanModel.status).toBe('supported_with_checks')
   })

@@ -1,5 +1,6 @@
 function upgradeVendor(model: string, operatingSystem: string): string {
   if (/^(?:Pure Storage\b|FlashArray\b)/i.test(model)) return 'Pure Storage'
+  if (/^FA-X\d+R\d+$/i.test(model) && /^Purity(?:\/\/|\s*)FA$/i.test(operatingSystem)) return 'Pure Storage'
   if (/^(?:Fortinet|FortiGate)\b/i.test(model)) return 'Fortinet'
   if (/^(?:Cloudflare|cloudflared)\b/i.test(model)) return 'Cloudflare'
   if (/^(?:Cisco|Catalyst)\b/i.test(model) ||

@@ -33,6 +33,23 @@ matched the requested products, and cloudflared 2026.8.2 had no inferred
 Ubuntu version. The 175 focused tests, technical pack tests and Node 24
 type checks passed. The unknown responses still contain no procedure.
 
+The standard deploy verified `2c72cbe64752ebf57c68e58fb170bc62cffabcd9`
+at 19:42 UTC after 500 tests and 250 evaluations. Backup directory
+`deploy-20261230T180642Z-2c72cbe`. Both probes returned 200 and all four
+services were active with zero restarts. After one startup catalog error
+all eight lanes reported within five seconds with eight live leases and
+none expired. Eight user diagnoses finished by 19:43:21 UTC. Read-only
+checks of the deployed advisor returned the expected three vendors,
+unknown status and no procedure. Observation restarted at 19:43:21 UTC.
+
+Three more requests arrived on the previous build during backup. They
+used the short model FA-X70R3 with Purity//FA. The deployed advisor
+returned an unspecified vendor when given those inputs. The regression
+reproduced this gap. Match the short FA-X series code only together with
+the [Purity FA family](https://www.purestorage.com/products/storage-software/purity/data-sheet.html).
+The same model with an unrelated OS stays unspecified. Historical tasks
+keep their original inputs and no new demands were submitted.
+
 ## 2026-12-30 — Keep deployment checks out of user learning
 
 On `2605d85`, the two local ONIE probes in `smoke-test.sh` matched
