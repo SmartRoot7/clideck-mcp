@@ -81,6 +81,13 @@ export function isTechnicalOperationsQuestion(
     /\b(?:process|filesystem|file system|systemd|shell|bash|zsh|sleep|suspend|package manager|journalctl)\b/i.test(question))
 }
 
+function xcodeUploadVersion(question: string): string | undefined {
+  const subject = question.replace(/^On\s+(?:macOS\s+\d+(?:\.\d+){1,2}\s+with\s+)?/i, '')
+  const release = /^Xcode\s+(\d+\.\d+(?:\.\d+)?)(?=,?\s+(?:official\s+)?(?:xcodebuild|exportArchive|distribution|upload|Organizer)\b)/i.exec(subject)
+  if (!release || /\bXcode\s+\d/i.test(subject.slice(release[0].length))) return undefined
+  return /\b(?:exportArchive|upload|distribution)\b/i.test(subject) ? release[1] : undefined
+}
+
 /** Convert the legacy device-context envelope without treating OS version as
  * the version of a Python library, runtime, CLI or API. */
 export function technicalRequestContext(
@@ -96,13 +103,16 @@ export function technicalRequestContext(
   // A legacy macOS request can name the browser in the generic version slot.
   const chrome = os && osName(os) === 'macos' && /^(?:google )?chrome$/i.test(version ?? '')
     && /\bchrome\b/i.test(question) ? 'chrome' : undefined
-  const component = text(raw['component']) ?? graph ?? chrome ?? technicalComponent(question)
+  // Only bind a release named on the upload tool itself. The legacy version
+  // still belongs to the host, even when the model says "Xcode Organizer".
+  const uploadVersion = xcodeUploadVersion(question)
+  const component = text(raw['component']) ?? graph ?? chrome ?? (uploadVersion ? 'xcode' : technicalComponent(question))
   const graphVersion = !os && graph && !text(raw['component']) ? version : undefined
   return contextSchema.parse(Object.fromEntries(Object.entries({
     operating_system: os ? osName(os) : undefined,
     operating_system_version: text(raw['operating_system_version']) ?? (graphVersion || chrome ? undefined : version),
     component: component ? (technicalComponent(component) ?? component.toLowerCase().replace(/[ _]+/g,'-')) : undefined,
-    component_version: text(raw['component_version']) ?? graphVersion,
+    component_version: text(raw['component_version']) ?? graphVersion ?? (component?.toLowerCase() === 'xcode' ? uploadVersion : undefined),
     shell_environment: text(raw['shell_environment'])?.toLowerCase()
   }).filter(([, value]) => value !== undefined)))
 }

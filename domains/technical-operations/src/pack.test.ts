@@ -48,6 +48,26 @@ it('keeps a legacy Chrome product label out of macOS and component versions', ()
   })
 })
 
+it('retains the named Xcode release independently of the macOS host', () => {
+  const host = {operating_system:'macOS',version:'27.0.1'}
+  const q = 'Xcode 27.3 xcodebuild -exportArchive reports a connection error'
+  expect(technicalRequestContext(q,host)).toEqual({
+    operating_system:'macos',operating_system_version:'27.0.1',component:'xcode',component_version:'27.3'
+  })
+  expect(technicalRequestContext('On macOS 27.0.1 with Xcode 27.2, official xcodebuild upload failed',host))
+    .toMatchObject({component:'xcode',component_version:'27.2'})
+  expect(technicalRequestContext(q,{...host,component:'Xcode',component_version:'27.3.1'}))
+    .toMatchObject({component:'xcode',component_version:'27.3.1'})
+  expect(technicalRequestContext(q,{...host,component:'curl'})).not.toHaveProperty('component_version')
+  expect(technicalRequestContext('An Xcode Organizer upload completed with warnings',{
+    operating_system:'macOS',model:'Xcode Organizer',version:'27.3'
+  })).not.toHaveProperty('component_version')
+  for (const other of ['Chrome sign-in prior to Xcode 27.3 upload', 'Xcode 27.3 beta 2 upload',
+    'Xcode 27.3.1.2 exportArchive', 'Xcode 27.3 and Xcode 27.2 comparison']) {
+    expect(technicalRequestContext(other,host)).not.toHaveProperty('component_version')
+  }
+})
+
 it('passes Domain Kit conformance', () => {
   expect(runDomainPackConformance(domainPack,conformanceFixture).passed).toBe(true)
 })

@@ -572,6 +572,26 @@ suite('original-question technical learning',()=>{
   expect((await client.query("SELECT count(*)::int count FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type IN ('technical_answer_review','technical_answer_publication')",[id])).rows[0].count).toBe(0)
  }))
 
+ it('keeps the Xcode release through draft, independent review and exact lookup',()=>isolated(async(db,client)=>{
+  const q='Xcode 27.3 xcodebuild -exportArchive reports a connection error'
+  const raw={operating_system:'macOS',model:'Apple Silicon',version:'27.0.1'}
+  const {id,task}=await fixture(db,client,q,raw,async id=>{
+   await client.query('UPDATE knowledge_demands SET context=$2::jsonb WHERE id=$1',[id,JSON.stringify(raw)])
+  })
+  const replay=await lookupTechnicalAnswer(db,q,raw)
+  expect(task.payload.requested_context).toMatchObject({
+   operating_system_version:'27.0.1',component:'xcode',component_version:'27.3'
+  })
+  expect(task.payload.question_key).toBe(technicalQuestionKey(q,replay.context))
+  await submitTechnicalAnswer(db,{pipeline_task_id:task.id,lease_token:await lease(client,task.id),artifact:draft(task)})
+  const review=(await client.query("SELECT * FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type='technical_answer_review'",[id])).rows[0]
+  expect(review.payload.requested_context).toEqual(replay.context)
+  const answer=structuredClone(draft(task))
+  answer.candidate!.payload.documented_components=[{name:'Xcode',version:'27.0.1',applicability:'Mismatched fixture release.'}]
+  answer.candidate!.context={component:'xcode',component_version:'27.0.1'}
+  await expect(submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:await lease(client,review.id),artifact:{...answer,approved:true}}))
+   .rejects.toThrow('TECHNICAL_REVIEW_COMPONENT_VERSION_MISMATCH')
+ }))
  it('binds legacy Chrome drafts and replay to the browser without an invented macOS version',()=>isolated(async(db,client)=>{
   const q='Compare Chrome on macOS with curl and Node for an HTTPS connection refusal'
   const raw={operating_system:'macOS',vendor:'Google',version:'Chrome'}

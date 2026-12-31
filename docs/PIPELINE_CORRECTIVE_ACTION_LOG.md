@@ -6,6 +6,30 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-31 — Retain explicitly named Xcode upload versions
+
+On `f03e11d`, the latest answer snapshots for `c53ebbf3`, `41da2939`,
+`e1e2c8a1` and `3fc3bbdf` kept macOS 27.0.1 but omitted Xcode 27.3.
+The same happened for Xcode 27.2 on `04930a2c`. All five questions
+named the release. The legacy scope parser missed the upload tool and
+its release, so complete review could skip the component evidence check.
+[Apple's requirements](https://developer.apple.com/xcode/system-requirements)
+distinguish the tool release from the host OS. User input alone cannot
+establish compatibility.
+
+Recognize a single explicit Xcode release leading an upload or distribution
+question, including the observed macOS host prefix. Preserve explicit
+fields, original questions and revisions. The corrected scope has a
+different review key. The scheduler can reconsider linked excerpts under
+that key. No manual requeue. Keep the unlabelled legacy version on the OS
+for `aeebed6e`. Its three reviewed publications remain partial. MCP
+confirmed that local Organizer logs and the Xcode release are missing.
+
+Both the pack and PostgreSQL 16 regressions reproduced the omission.
+After correction the independent review rejected the host version offered
+as the Xcode release. All 114 focused tests and 12 technical pack tests
+passed, along with pack validation and Node 24 type checks.
+
 ## 2026-12-31 — Select FlashArray boot media evidence during source reuse
 
 On `0c3da57`, demand `efa51e09` still replayed as unknown. Of 32
