@@ -27,6 +27,19 @@ export function networkDemandFeatureTerms(question: string): string[] {
   return features.filter((term) => hasTerm(question, term))
 }
 
+// Retrieval hints only. An API reset token cannot establish boot-drive erasure.
+export function flashArrayMediaPatterns(question: string): string[] {
+  if (!/\b(?:FlashArray|Purity\/\/FA)\b/i.test(question) ||
+      !/\b(?:factory[ -]reset\b|saniti[sz])/i.test(question) ||
+      networkDemandFeaturePatterns(question).length > 0 ||
+      !/\bboot[ -]+(?:drives?|devices?|media|ssds?)\b/i.test(question)) return []
+  const terms = ['boot[ -]+(drives?|devices?|media|ssds?|disks?)', 'pure(hardware|drive|array)']
+  if (/\bmodules?\b/i.test(question)) terms.push('(data|directflash|flash|nvram|cache)[ -]+modules?')
+  if (/\bfactory[ -]reset\b/i.test(question)) terms.push('factory[ -]reset')
+  if (/\bsaniti[sz]/i.test(question)) terms.push('saniti[sz][a-z]*|secure[ -]erase|certificates? of erasure')
+  return terms.map(term => '(^|[^a-z0-9])(' + term + ')($|[^a-z0-9])')
+}
+
 export function networkAnswerMatchesFeatures(question: string, evidence: string): boolean {
   if (!namedDslOperators(question).every(name =>
     new RegExp(`\\b${name}\\b`, 'i').test(evidence))) return false

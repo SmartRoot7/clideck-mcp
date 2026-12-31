@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { networkAnswerMatchesFeatures, networkDemandFeatureTerms, networkDemandFeaturePatterns } from './answer-relevance.js'
+import { flashArrayMediaPatterns, networkAnswerMatchesFeatures, networkDemandFeatureTerms, networkDemandFeaturePatterns } from './answer-relevance.js'
 
 describe('network learning evidence constraints', () => {
+  it('keeps FlashArray media selection separate from recovery, other devices and named features', () => {
+    expect(flashArrayMediaPatterns('FlashArray boot SSD recovery via USB')).toEqual([])
+    expect(flashArrayMediaPatterns('Sanitize controller boot drives on a switch')).toEqual([])
+    expect(flashArrayMediaPatterns('FlashArray boot media factory reset syslog events')).toEqual([])
+    expect(flashArrayMediaPatterns('Purity//FA boot devices and sanitisation')).not.toEqual([])
+  })
   it('rejects feature substitution and preserves plural and protocol aliases', () => {
     expect(networkAnswerMatchesFeatures('Inspect EVPN DF election', 'OSPFv3 interface priority')).toBe(false)
     expect(networkAnswerMatchesFeatures('Inspect VLAN configuration', 'Allowed VLANs on a trunk')).toBe(true)

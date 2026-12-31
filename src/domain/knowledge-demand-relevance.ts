@@ -1,4 +1,4 @@
-import { networkDemandFeaturePatterns, networkAnswerMatchesFeatures } from '@clideck/domain-network'
+import { flashArrayMediaPatterns, networkDemandFeaturePatterns, networkAnswerMatchesFeatures } from '@clideck/domain-network'
 
 const ignoredTerms = new Set([
   'can', 'could', 'do', 'does', 'inspect', 'display', 'list', 'identify',
@@ -56,6 +56,8 @@ function matchesTerm(text: string, term: string): boolean {
 export function knowledgeDemandTermPatterns(question: string): string[] {
   const patterns = networkDemandFeaturePatterns(question)
   if (patterns.length > 0) return patterns
+  const media = flashArrayMediaPatterns(question)
+  if (media.length > 0) return media
   return knowledgeDemandTerms(question).map((term) => {
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     return `(^|[^a-z0-9])${escaped}($|[^a-z0-9])`

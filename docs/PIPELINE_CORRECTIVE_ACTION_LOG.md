@@ -6,6 +6,33 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2026-12-31 — Select FlashArray boot media evidence during source reuse
+
+On `0c3da57`, demand `efa51e09` still replayed as unknown. Of 32
+fragments reused from FlashArray REST API 2.24 and 2.53, only one
+contained a checked boot, module, erasure or reset term. The first 12
+terms included “and” and “which” and missed “boot” and “sanitization”.
+Duplicate reuse filled the remaining places with unrelated fragments,
+then recorded the artifacts as tried. All 985 active revisions in the
+initial sample lacked indexed device context. The [API reference](https://code.purestorage.com/swagger/redoc/fa2.24-api-reference.html)
+does not establish [Purity//FA](https://www.purestorage.com/products/storage-software/purity/data-sheet.html)
+6.1.14-log4shell-plus applicability or separate CT0 and CT1 erasure.
+No revision, device association or attempt history was rewritten.
+
+For FlashArray boot media questions involving reset or sanitization,
+rank the requested operations and media first. Require a content match
+when reusing fragments. Keep full new-source extraction, named features
+and answer checks intact. Read-only ranking on 2.22, 2.24 and 2.53
+put 27 of 27 fragments matching the comparison terms in the first 16
+per document, up from four. A match alone does not prove coverage.
+
+MCP also reported waiting for recovery with two active tasks after
+`51c7e685` completed on retry at 23:57:22 UTC. Preserve the error code
+but only use the generic waiting message without active tasks.
+Both PostgreSQL 16 regressions failed before correction. Afterward all
+98 focused tests, 17 network pack tests, pack validation and Node 24
+type checks passed.
+
 ## 2026-12-30 — Preserve the subject of an unsupported upgrade
 
 On `fa4e952` the FlashArray upgrade request `4d55d0ce` named Pure Storage

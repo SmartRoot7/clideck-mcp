@@ -219,7 +219,15 @@ suite('urgent learning reliability', () => {
       // Hold the scheduler lock only through this isolated transaction.
       const claim = await claimPipelineTask(db,config,'luna-1','test:urgent',executionProtocolVersion)
       expect(claim['pipeline_task_id']).toBe(repaired.rows[0]!.id)
+      await client.query("UPDATE knowledge_demands SET status='processing',last_error_code='AGENT_RUN_TIMEOUT' WHERE id=$1",[id])
+      expect(await getKnowledgeLearningProgress(db,id!)).toMatchObject({
+        active_tasks:1,last_error_code:'AGENT_RUN_TIMEOUT',message:expect.stringContaining('in progress')
+      })
       expect((await client.query('SELECT status FROM pipeline_tasks WHERE id=$1',[background.rows[0]!.id])).rows[0]!.status).toBe('queued')
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE id=$1",[repaired.rows[0]!.id])
+      expect(await getKnowledgeLearningProgress(db,id!)).toMatchObject({
+        active_tasks:0,message:expect.stringContaining('waiting for recovery')
+      })
     })
   })
   it.each([
@@ -431,6 +439,33 @@ suite('urgent learning reliability', () => {
       await ensurePipelineWork(db)
       expect((await client.query('SELECT fragment_count FROM knowledge_demand_source_attempts WHERE knowledge_demand_id=$1',[id])).rows)
         .toEqual([{fragment_count:1}])
+    })
+  })
+  it('reuses FlashArray boot media and reset evidence ahead of generic API fragments', async () => {
+    await transaction(async (db,client) => {
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE status IN ('queued','claimed','running')")
+      await client.query("UPDATE knowledge_demands SET status='published'")
+      await client.query('UPDATE pipeline_settings SET enabled=true,max_concurrent_ai_runs=8 WHERE singleton')
+      const input = {
+        question: 'FlashArray//X70 R3 with CT0 and CT1 on Purity//FA 6.1.14-log4shell-plus. Which read-only CLI commands show data modules and both controller OS boot devices? Identify internal boot media type and customer data held. What vendor-supported factory reset and sanitization steps and evidence cover both boot drives separately from the data drives? Research only.',
+        context: {vendor:'Pure Storage',model:'FA-X70R3',operating_system:'Purity//FA',version:'6.1.14-log4shell-plus'}
+      }
+      const id = await queueUnknownKnowledgeDemand(db,'query_network_knowledge',input,{unknown:true})
+      await client.query("UPDATE pipeline_tasks SET status='cancelled' WHERE knowledge_demand_id=$1",[id])
+      await client.query("UPDATE knowledge_demands SET status='queued',diagnosis_status='completed' WHERE id=$1",[id])
+      const source=(await client.query(`INSERT INTO source_candidates(coverage_target_id,canonical_url,document_type,title,status,discovered_by)
+        SELECT coverage_target_id,$2,'command_reference','FlashArray API','completed','test' FROM knowledge_demands WHERE id=$1 RETURNING id`,
+        [id,'https://code.purestorage.com/'+randomUUID()])).rows[0]
+      const artifact=(await client.query(`INSERT INTO source_artifacts(source_candidate_id,media_type,byte_size,content_hash,storage_path,status)
+        VALUES ($1,'text/plain',120,$2,'fixture','chunked') RETURNING id`,[source.id,sha256Label(randomUUID())])).rows[0]
+      const evidence = ['Controller OS boot SSD inventory', 'List factory reset tokens', 'Media sanitization evidence', 'List flash modules']
+      const content = [...Array.from({length:32},(_,i)=>`FlashArray and Purity data which both controllers report: page ${i}`), ...evidence]
+      await client.query(`INSERT INTO source_fragments(source_artifact_id,ordinal,content,content_hash,status)
+        SELECT $1,ordinality-1,body,hash,'analyzed' FROM unnest($2::text[],$3::text[]) WITH ORDINALITY AS x(body,hash,ordinality)`,
+        [artifact.id,content,content.map(body=>sha256Label(body))])
+      await ensurePipelineWork(db)
+      const selected=await client.query("SELECT content FROM source_fragments WHERE source_artifact_id=$1 AND status<>'analyzed' ORDER BY ordinal",[artifact.id])
+      expect(selected.rows.map(row=>row.content)).toEqual(evidence)
     })
   })
   it('remembers every selected artifact across repeated reuse of a versioned source', async () => {

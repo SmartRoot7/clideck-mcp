@@ -460,7 +460,7 @@ export async function getKnowledgeLearningProgress(database: Database, demandId:
         ? 'Source discovery has stopped. Existing evidence is still being reviewed.'
       : row.last_error_code === 'DISCOVERY_LEASE_EXHAUSTED' ? 'Source discovery stopped after repeated lease expirations. Repeat the original question to retry.'
       : row.status === 'unresolved' ? 'Research has not found a complete verified answer yet.'
-      : row.last_error_code ? 'Learning is waiting for recovery. The original question is retained.'
+      : row.last_error_code && row.active_tasks === 0 ? 'Learning is waiting for recovery. The original question is retained.'
       : 'Priority learning is in progress. Only verified knowledge will be returned.' }
 }
 
