@@ -33,6 +33,21 @@ Both PostgreSQL 16 regressions failed before correction. Afterward all
 98 focused tests, 17 network pack tests, pack validation and Node 24
 type checks passed.
 
+The standard deployment verified `f03e11d032511ed513fc002dd176f0e86f4a00ce`
+with 503 tests, 250 evaluations and backup `deploy-20261231T001100Z-f03e11d`.
+The catalog report failed once at 01:42:03 UTC. At 01:43:14 both probes
+returned 200, all four services were active with zero restarts, all eight
+executor heartbeats were within four seconds and eight user leases were
+live with none expired. By 01:43:26 UTC, 15 user diagnoses and one
+fragment analysis had finished. Restart read-only observation there.
+
+The deployed selector matched 29 of 1,051 fragments including variants
+outside the comparison terms. Eight tasks for `efa51e09` were queued.
+No new evidence for that question was confirmed in this short check.
+Exact replays of `efa51e09` and `4eb3357a` stayed unknown. Node.js and
+Hugging Face stayed partial and `1294843d` stayed complete. Extended
+observation remains open.
+
 ## 2026-12-30 — Preserve the subject of an unsupported upgrade
 
 On `fa4e952` the FlashArray upgrade request `4d55d0ce` named Pure Storage
