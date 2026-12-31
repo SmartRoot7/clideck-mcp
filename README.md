@@ -1,5 +1,7 @@
 # CliDeck MCP
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-smartroot7-clideck-mcp-8f297cee/badge.svg)](https://www.tensorblock.co/mcp/servers/github-smartroot7-clideck-mcp-8f297cee)
+
 <!-- BEGIN REQUIRED HUMAN TEXT FILTERS -->
 ## Тексты для людей
 
