@@ -30,6 +30,24 @@ After correction the independent review rejected the host version offered
 as the Xcode release. All 114 focused tests and 12 technical pack tests
 passed, along with pack validation and Node 24 type checks.
 
+The standard deployment verified `e25c7c112241da28083603014f3897e68b54ee06`
+with 505 tests, 250 evaluations and backup `deploy-20261231T120812Z-e25c7c1`.
+One catalog report failed at startup. One invalid draft succeeded on
+retry. At 13:42:42 UTC both probes returned 200, all four services were
+active with zero restarts, and all eight executors reported within five
+seconds. All eight leases were valid. Since pool startup, 24 user AI runs
+and nine background runs had finished. Restart read-only observation
+at 13:42:42 UTC. The short sample does not establish sustained recovery.
+
+All five original replays separated macOS 27.0.1 from Xcode 27.2 or
+27.3. Six Luna drafts reached independent Luna High review. Four
+publications replayed as partial. Both reviews for `c53ebbf3` withheld
+publication. Its related build-status result covered zero requested
+capabilities. The next evidence windows for `c53ebbf3` and `04930a2c`
+selected five and 14 further spans with no repeats within each corrected
+scope. None of the five questions closed. Organizer remained partial
+without an inferred Xcode release.
+
 ## 2026-12-31 — Select FlashArray boot media evidence during source reuse
 
 On `0c3da57`, demand `efa51e09` still replayed as unknown. Of 32
