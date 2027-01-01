@@ -28,6 +28,19 @@ pack validation and Node 24 type checks. A read-only comparison excluded
 188 of 333 distinct URL, heading and excerpt combinations and retained
 all three distinct published URL and quotation pairs. No demand was reset.
 
+The standard Node 24 script verified `e250860d63a032f2ceabecca16e60dfc42d53eba`
+after 506 tests and 250 evaluations. Backup `deploy-20270101T060854Z-e250860`.
+The deployed selector matched the original question. Read-only replay
+remained partial with five covered capabilities. Route selection and
+origin availability still lack evidence. No full closure was observed.
+
+One catalog report failed at startup. At 07:41:06 UTC both probes
+returned 200, all four services were active with zero restarts and
+all eight executor heartbeats were within four seconds. Seven leases
+were valid and none expired. Twelve user AI runs and two background
+runs completed, including three user fragment analyses. Restart
+read-only observation at 07:41:06 UTC. Extended observation remains open.
+
 ## 2026-12-31 — Retain explicitly named Xcode upload versions
 
 On `f03e11d`, the latest answer snapshots for `c53ebbf3`, `41da2939`,
