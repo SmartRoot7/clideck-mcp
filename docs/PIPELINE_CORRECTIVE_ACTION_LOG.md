@@ -28,6 +28,21 @@ domain validation and Node 24 type checks. The original incident
 still needs its distribution log and matching App Store Connect
 delivery evidence. No manual requeue or revision changes.
 
+The standard Node 24 script verified `e9969d3139d069e607a3cacd0e3822a397a3b180`
+after 509 tests and 250 evaluations. Backup `deploy-20270101T120727Z-e9969d3`.
+At 13:40:15 UTC both probes returned 200. All four services were
+active with zero restarts. All eight enabled executors reported
+within five seconds. Eight leases were live and none expired. Seven
+demand AI jobs completed since pool startup. One startup catalog
+report failed at 13:38:48 UTC without recurrence through 13:42 UTC.
+
+At 13:42 UTC the new Luna draft had passed independent Luna High
+review and publication. It required eight capabilities instead of
+nine, with the Rive export removed. Exact read-only replay retained
+Xcode 27.3 and macOS 27.0.1 separately and remained partial with one
+covered capability. The question remains unresolved. Restarted the
+read-only observation window at 13:42 UTC. Extended soak is pending.
+
 ## 2027-01-01 — Recognize “curl returns code 7” in HTTPS questions
 
 On `e25c7c1`, demand `3b51795b` completed 27 drafts, independent
