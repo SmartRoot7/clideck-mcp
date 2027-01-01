@@ -389,8 +389,10 @@ suite('original-question technical learning',()=>{
   ['libcurl/c/curl_easy_getinfo.html','CURLINFO_CONNECT_TIME','Connection timing','CURLINFO_SIZE_DELIVERED'],
   ['docs/manpage.html?category=23','TIME OUTPUT FORMAT','7 Failed to connect to host.','GOPHER(S)'],
   ['docs/manpage.html','TIME OUTPUT FORMAT','--write-out time_namelookup','SMTP(S)'],
- ])('keeps connection evidence and skips unrelated curl 7 entries in %s', (path,title,body,other)=>isolated(async(db,client)=>{
-  const id=await prepareFixture(db,client,'How to verify transient curl 7 HTTPS failures without changing network configuration?',{operating_system:'macOS'})
+  ['libcurl/c/libcurl-errors.html','CURLE_COULDNT_CONNECT (7)','Failed to connect() to host or proxy.','CURLUE_NO_PORT (15)',
+   "On a Mac verifying our own public HTTPS site, curl returns code 7 Couldn't connect to server on port 443."],
+ ])('keeps connection evidence and skips unrelated curl 7 entries in %s', (path,title,body,other,q?:string)=>isolated(async(db,client)=>{
+  const id=await prepareFixture(db,client,q ?? 'How to verify transient curl 7 HTTPS failures without changing network configuration?',{operating_system:'macOS'})
   const source=await client.query('UPDATE source_candidates SET canonical_url=$2 WHERE knowledge_demand_id=$1 RETURNING id',[id,'https://curl.se/'+path])
   await client.query(`UPDATE source_fragments SET section_title=CASE WHEN ordinal=21 THEN $2 ELSE $3 END,
     content=CASE WHEN ordinal=21 THEN $4 ELSE content END

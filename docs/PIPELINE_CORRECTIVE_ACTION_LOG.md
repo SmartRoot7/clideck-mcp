@@ -6,6 +6,28 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2027-01-01 — Recognize “curl returns code 7” in HTTPS questions
+
+On `e25c7c1`, demand `3b51795b` completed 27 drafts, independent
+reviews and partial publications using 383 distinct span references.
+The last three reviews still covered five of ten capabilities. Exact
+replay stayed partial. MCP confirmed that evidence for macOS route
+selection and independent origin availability was missing.
+
+The error 7 filter recognized “curl error 7” but missed “curl returns
+code 7”. This admitted unrelated reference entries for each new window.
+The [curl manual](https://curl.se/docs/manpage.html) and
+[libcurl error list](https://curl.se/libcurl/c/libcurl-errors.html)
+identify code 7 as a connection failure. Use the existing HTTPS filter
+for this wording and keep other numbered errors out of the unnumbered
+fallback. Dedicated guides, evidence checks and retry bounds are unchanged.
+
+The pack and PostgreSQL 16 regression both failed before correction.
+Afterward all 12 pack tests and 115 focused tests passed, along with
+pack validation and Node 24 type checks. A read-only comparison excluded
+188 of 333 distinct URL, heading and excerpt combinations and retained
+all three distinct published URL and quotation pairs. No demand was reset.
+
 ## 2026-12-31 — Retain explicitly named Xcode upload versions
 
 On `f03e11d`, the latest answer snapshots for `c53ebbf3`, `41da2939`,

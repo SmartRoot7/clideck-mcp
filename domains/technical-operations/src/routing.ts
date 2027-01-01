@@ -24,7 +24,8 @@ export function technicalComponent(question: string): string | undefined {
 
 // Scope only broad reference indexes, leaving dedicated guides eligible.
 export function technicalSpanFilter(question: string) {
-  if (/\bhttps\b/i.test(question) && /\bcurl(?:\s+(?:error|exit code))?[\s:]+[(]?7\b(?![.]\d)/i.test(question)) {
+  const curlCodes = [...question.matchAll(/\bcurl(?:\s+(?:error|exit code|returns\s+code))?[\s:]+[(]?(\d+)\b(?![.]\d)/gi)]
+  if (/\bhttps\b/i.test(question) && curlCodes.some(match => match[1] === '7')) {
     // The curl manuals mix unrelated protocols and hundreds of other codes.
     const terms = [
       'CURLE_COULDNT_(CONNECT|RESOLVE_HOST|RESOLVE_PROXY)', 'failed to connect', 'could not resolve',
@@ -42,7 +43,7 @@ export function technicalSpanFilter(question: string) {
   const refused = /\b(?:err_)?connection[ _-](?:refusals?|refused)\b/i.test(question)
   if (/\bhttps\b/i.test(question) && (curlReachability || refused)
       && !/\b(?:libcurl|CURL[A-Z]*_\w+|ftp|tftp|smtp|imap|pop3|sftp|scp)\b/i.test(question)
-      && !/\bcurl(?:\s+(?:error|exit code))?[\s:]+[(]?\d+\b(?![.]\d)/i.test(question)) {
+      && curlCodes.length === 0) {
     const codes = [
       'OK', 'UNSUPPORTED_PROTOCOL', 'URL_MALFORMAT', 'COULDNT_(CONNECT|RESOLVE_HOST|RESOLVE_PROXY)',
       'HTTP[23](_STREAM)?', 'HTTP_RETURNED_ERROR', 'PARTIAL_FILE', 'WRITE_ERROR', 'OPERATION_TIMEDOUT',

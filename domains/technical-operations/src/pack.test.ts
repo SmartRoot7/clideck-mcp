@@ -11,6 +11,10 @@ it('scopes curl connection filtering to HTTPS error 7 and broad references', () 
   expect(technicalSpanFilter('Use curl 7.88 for HTTPS')).toBeNull()
   expect(technicalSpanFilter('Investigate curl error 77 for HTTPS')).toBeNull()
   expect(technicalSpanFilter('Investigate curl error 7 for FTP')).toBeNull()
+  expect(technicalSpanFilter("On a Mac verifying our own public HTTPS site, curl returns code 7 Couldn't connect to server on port 443")).toEqual(filter)
+  expect(technicalSpanFilter('HTTPS reachability when curl returns code 77')).toBeNull()
+  expect(technicalSpanFilter('HTTPS curl returns code 7.88')).toBeNull()
+  expect(technicalSpanFilter('FTP curl returns code 7')).toBeNull()
 })
 
 it('limits unnumbered curl HTTPS reachability filtering to the error index', () => {
