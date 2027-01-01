@@ -2,7 +2,7 @@ import { runDomainPackConformance } from '@clideck/domain-kit'
 import { expect, it } from 'vitest'
 import { conformanceFixture, domainPack } from './pack.js'
 import { candidateSchema } from './schemas.js'
-import { isTechnicalOperationsQuestion, technicalRequestContext, technicalSpanFilter } from './routing.js'
+import { isTechnicalOperationsQuestion, technicalRequestContext, technicalSpanFilter, unrelatedExportResult } from './routing.js'
 
 it('scopes curl connection filtering to HTTPS error 7 and broad references', () => {
   const filter = technicalSpanFilter('HTTPS curl: (7) Failed to connect')
@@ -60,6 +60,8 @@ it('retains the named Xcode release independently of the macOS host', () => {
   })
   expect(technicalRequestContext('On macOS 27.0.1 with Xcode 27.2, official xcodebuild upload failed',host))
     .toMatchObject({component:'xcode',component_version:'27.2'})
+  expect(technicalRequestContext('Xcode 27.3 macOS 27.0.1, exportArchive TestFlight only error',host))
+    .toEqual(technicalRequestContext(q,host))
   expect(technicalRequestContext(q,{...host,component:'Xcode',component_version:'27.3.1'}))
     .toMatchObject({component:'xcode',component_version:'27.3.1'})
   expect(technicalRequestContext(q,{...host,component:'curl'})).not.toHaveProperty('component_version')
@@ -70,6 +72,15 @@ it('retains the named Xcode release independently of the macOS host', () => {
     'Xcode 27.3.1.2 exportArchive', 'Xcode 27.3 and Xcode 27.2 comparison']) {
     expect(technicalRequestContext(other,host)).not.toHaveProperty('component_version')
   }
+})
+
+it('keeps Rive export requirements when requested or targeted for research', () => {
+  const q = 'Xcode 27.3 macOS 27.0.1, exportArchive TestFlight only error'
+  const part = {capability:'diagnose-a-rive-export-connection-refusal',status:'misrouted',search_terms:[]}
+  expect(unrelatedExportResult(q,part)).toBe(true)
+  expect(unrelatedExportResult(q+' compared with Rive export',part)).toBe(false)
+  expect(unrelatedExportResult(q,{...part,status:'missing'})).toBe(false)
+  expect(unrelatedExportResult(q,{...part,search_terms:['Rive export']})).toBe(false)
 })
 
 it('passes Domain Kit conformance', () => {

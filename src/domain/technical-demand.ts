@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { technicalRequestContext, technicalSpanFilter, publicRecordSchema, type PackPublicRecord } from '@clideck/domain-technical-operations'
+import { technicalRequestContext, technicalSpanFilter, unrelatedExportResult, publicRecordSchema, type PackPublicRecord } from '@clideck/domain-technical-operations'
 import type { Database, DatabaseClient } from '../db.js'
 import { sha256Label } from '../crypto.js'
 import { searchDomainKnowledge, createDomainKnowledgeRevision } from './domain-knowledge.js'
@@ -102,7 +102,7 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
   const selected = await client.query<{
     id: string; question: string; context: Record<string, unknown>; technical_answer_key: string;
     diagnostic_id: string;
-    diagnosis: { subquestions?: Array<{ capability: string }>; missing_capabilities?: string[] };
+    diagnosis: { subquestions?: Array<{ capability: string; status?: string; search_terms?: string[] }>; missing_capabilities?: string[] };
   }>(`SELECT demand.id, demand.question, demand.context, demand.technical_answer_key,
           diagnostic.id AS diagnostic_id,
           jsonb_build_object('subquestions', diagnostic.subquestions,
@@ -223,7 +223,10 @@ export async function queueTechnicalAnswer(client: DatabaseClient, enqueue: Enqu
     )
     if (!enabled.rows.length) return false
     const evidenceHash = sha256Label(JSON.stringify([questionKey, feedbackHash, policyVersion, refs, retained.map(item=>item.content_hash)]))
-    const required = [...new Set([...(demand.diagnosis.subquestions ?? []).map(part=>part.capability),...(demand.diagnosis.missing_capabilities ?? [])])]
+    const requested = (demand.diagnosis.subquestions ?? [])
+      .filter(part => !unrelatedExportResult(demand.question, part))
+      .map(part => part.capability)
+    const required = [...new Set([...requested, ...(demand.diagnosis.missing_capabilities ?? [])])]
     const inserted = await client.query<{id:string}>(`INSERT INTO technical_demand_answers
       (demand_id,question_key,feedback_hash,requested_context,evidence_hash,evidence_refs,policy_version,required_capabilities)
       VALUES ($1,$2,$3,$4::jsonb,$5,$6::jsonb,$7,$8) ON CONFLICT (demand_id,evidence_hash) DO NOTHING RETURNING id`,

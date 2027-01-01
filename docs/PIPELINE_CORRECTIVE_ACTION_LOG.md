@@ -6,6 +6,28 @@ a restart alone is not a fix. Add evidence → cause → minimal correction → 
 SHA (or configuration-only status) → measured result, then restart the read-only
 soak. A clean baseline is not a completed extended observation window.
 
+## 2027-01-01 — Separate Xcode and macOS releases in exportArchive requests
+
+On `e250860`, demand `d728b99d` reached three partial publications
+after independent review across 36 distinct spans. Exact replay stayed
+partial. Each draft retained macOS 27.0.1 but omitted Xcode 27.3.
+The upload matcher expected the operation immediately after the tool
+release. Allow an intervening macOS release and keep the structured
+host version separate, consistent with [Apple’s version table](https://developer.apple.com/xcode/system-requirements/).
+
+The diagnosis identified a Rive export result as misrouted with no
+search terms. Collecting every diagnostic part made that unrelated
+result mandatory. Exclude it for versioned Xcode uploads only when
+Rive is absent from the question and that diagnostic has no search.
+Keep the diagnostic, explicit missing capabilities and review gates.
+Other misrouted parts can describe genuine user requirements.
+
+Both regressions failed on isolated PostgreSQL 16 before the fix.
+All 117 focused tests and 13 pack tests then passed, along with
+domain validation and Node 24 type checks. The original incident
+still needs its distribution log and matching App Store Connect
+delivery evidence. No manual requeue or revision changes.
+
 ## 2027-01-01 — Recognize “curl returns code 7” in HTTPS questions
 
 On `e25c7c1`, demand `3b51795b` completed 27 drafts, independent

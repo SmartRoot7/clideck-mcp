@@ -84,9 +84,18 @@ export function isTechnicalOperationsQuestion(
 
 function xcodeUploadVersion(question: string): string | undefined {
   const subject = question.replace(/^On\s+(?:macOS\s+\d+(?:\.\d+){1,2}\s+with\s+)?/i, '')
-  const release = /^Xcode\s+(\d+\.\d+(?:\.\d+)?)(?=,?\s+(?:official\s+)?(?:xcodebuild|exportArchive|distribution|upload|Organizer)\b)/i.exec(subject)
+  const release = /^Xcode\s+(\d+\.\d+(?:\.\d+)?)(?=(?:,?\s+(?:on\s+)?macOS\s+\d+(?:\.\d+){1,2})?,?\s+(?:official\s+)?(?:xcodebuild|exportArchive|distribution|upload|Organizer)\b)/i.exec(subject)
   if (!release || /\bXcode\s+\d/i.test(subject.slice(release[0].length))) return undefined
   return /\b(?:exportArchive|upload|distribution)\b/i.test(subject) ? release[1] : undefined
+}
+
+// A misrouted result can still describe a real user requirement. Only discard
+// the unrelated Rive export when the diagnosis has no search for it.
+export function unrelatedExportResult(question: string, part: {
+  capability: string; status?: string; search_terms?: string[]
+}): boolean {
+  return part.status === 'misrouted' && part.search_terms?.length === 0 &&
+    /\brive-export\b/i.test(part.capability) && !/\brive\b/i.test(question) && Boolean(xcodeUploadVersion(question))
 }
 
 /** Convert the legacy device-context envelope without treating OS version as

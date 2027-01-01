@@ -574,8 +574,10 @@ suite('original-question technical learning',()=>{
   expect((await client.query("SELECT count(*)::int count FROM pipeline_tasks WHERE knowledge_demand_id=$1 AND task_type IN ('technical_answer_review','technical_answer_publication')",[id])).rows[0].count).toBe(0)
  }))
 
- it('keeps the Xcode release through draft, independent review and exact lookup',()=>isolated(async(db,client)=>{
-  const q='Xcode 27.3 xcodebuild -exportArchive reports a connection error'
+ it.each([
+  'Xcode 27.3 xcodebuild -exportArchive reports a connection error',
+  'Xcode 27.3 macOS 27.0.1, exportArchive TestFlight only error before upload progress'
+ ])('keeps the Xcode release through draft, independent review and exact lookup for %s',q=>isolated(async(db,client)=>{
   const raw={operating_system:'macOS',model:'Apple Silicon',version:'27.0.1'}
   const {id,task}=await fixture(db,client,q,raw,async id=>{
    await client.query('UPDATE knowledge_demands SET context=$2::jsonb WHERE id=$1',[id,JSON.stringify(raw)])
@@ -593,6 +595,20 @@ suite('original-question technical learning',()=>{
   answer.candidate!.context={component:'xcode',component_version:'27.0.1'}
   await expect(submitTechnicalAnswer(db,{pipeline_task_id:review.id,lease_token:await lease(client,review.id),artifact:{...answer,approved:true}}))
    .rejects.toThrow('TECHNICAL_REVIEW_COMPONENT_VERSION_MISMATCH')
+ }))
+ it('keeps misrouted user requirements but excludes the unrelated Rive result from Xcode upload coverage',()=>isolated(async(db,client)=>{
+  const q='Xcode 27.3 exportArchive TestFlight upload failed'
+  const parts=[
+   {capability:'inspect-xcode-upload',status:'misrouted',search_terms:[]},
+   {capability:'diagnose-a-rive-export-connection-refusal',status:'misrouted',search_terms:[]},
+   {capability:'inspect-rive-integration',status:'misrouted',search_terms:['integration']}
+  ]
+  const {task}=await fixture(db,client,q,{operating_system:'macOS',version:'27.0.1'},async id=>{
+   await client.query(`UPDATE knowledge_demand_diagnostics SET subquestions=subquestions || $2::jsonb
+     WHERE knowledge_demand_id=$1`,[id,JSON.stringify(parts)])
+  })
+  expect(task.payload.required_capabilities).toEqual(['inspect-fixture','inspect-xcode-upload','inspect-rive-integration'])
+  expect(task.payload.diagnosis.subquestions).toContainEqual(parts[1])
  }))
  it('binds legacy Chrome drafts and replay to the browser without an invented macOS version',()=>isolated(async(db,client)=>{
   const q='Compare Chrome on macOS with curl and Node for an HTTPS connection refusal'
